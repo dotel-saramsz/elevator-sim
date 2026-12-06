@@ -10,19 +10,31 @@ from typing import ClassVar
 
 from .context import DispatchContext
 from .model import Car, Passenger
+from .registry import register_capacity_check
 
 
 class CapacityPolicy(ABC):
     name: ClassVar[str]
+    description: ClassVar[str] = ""
 
     @abstractmethod
     def has_room(self, car: Car, p: Passenger, ctx: DispatchContext) -> bool: ...
 
 
+@register_capacity_check
 class NoCheck(CapacityPolicy):
-    """Every car always counts as having room. Only useful to show what goes wrong without a check."""
-
     name = "none"
+    description = "Every car always counts as having room (shows what goes wrong without a check)."
 
     def has_room(self, car: Car, p: Passenger, ctx: DispatchContext) -> bool:
         return True
+
+
+@register_capacity_check
+class Committed(CapacityPolicy):
+    name = "committed"
+    description = ("Fully booked = riders + assigned-and-waiting reaches capacity. Simple and safe, but conservative: "
+                   "it ignores people who get off before you board.")
+
+    def has_room(self, car: Car, p: Passenger, ctx: DispatchContext) -> bool:
+        return car.committed < ctx.cfg.capacity

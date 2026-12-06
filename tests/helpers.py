@@ -2,16 +2,19 @@ from __future__ import annotations
 
 import random
 
-from elevator_sim.capacity import NoCheck
 from elevator_sim.config import SimConfig
-from elevator_sim.controllers import LookController
-from elevator_sim.dispatchers import OnlyCarDispatcher
+from elevator_sim.factory import build_simulation
 from elevator_sim.model import Request
 from elevator_sim.simulation import Simulation
 
 
 def one_car_sim(reqs: list[Request], **cfg) -> Simulation:
-    return Simulation(SimConfig(**cfg), reqs, OnlyCarDispatcher(NoCheck()), LookController())
+    # One car: no dispatch decision to make; capacity is still enforced at boarding by mechanics.
+    return build_simulation(SimConfig(n_cars=1, **cfg), reqs, "round_robin", "none")
+
+
+def sim(reqs: list[Request], dispatcher="round_robin", capacity_check="committed", **cfg) -> Simulation:
+    return build_simulation(SimConfig(**cfg), reqs, dispatcher, capacity_check)
 
 
 def by_id(sim: Simulation) -> dict:

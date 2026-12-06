@@ -11,6 +11,7 @@ from ..model import Action, ActionKind, Car, Direction, Stop
 
 class CarController(ABC):
     name: ClassVar[str]
+    description: ClassVar[str] = ""
 
     @abstractmethod
     def next_stop(self, car: Car, cfg: SimConfig) -> Stop | None:

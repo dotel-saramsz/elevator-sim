@@ -8,11 +8,14 @@ from __future__ import annotations
 
 from ..config import SimConfig
 from ..model import Car, Direction, Stop
+from ..registry import register_controller
 from .base import CarController
 
 
+@register_controller
 class LookController(CarController):
     name = "look"
+    description = "Keep going while there's work ahead, then turn around."
 
     def next_stop(self, car: Car, cfg: SimConfig) -> Stop | None:
         drops = {p.dest for p in car.riders}

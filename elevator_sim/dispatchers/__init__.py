@@ -1,4 +1,5 @@
+# Importing each module registers its dispatcher (see registry.py).
 from .base import Assignment, Dispatcher
-from .only_car import OnlyCarDispatcher
+from .round_robin import RoundRobinDispatcher
 
-__all__ = ["Assignment", "Dispatcher", "OnlyCarDispatcher"]
+__all__ = ["Assignment", "Dispatcher", "RoundRobinDispatcher"]

@@ -9,12 +9,10 @@ import logging
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from .capacity import NoCheck
 from .config import SimConfig
-from .controllers import LookController
-from .dispatchers import OnlyCarDispatcher
 from .events import TickRecord
-from .metrics import Summary, summarize
+from .factory import DEFAULTS, build_simulation
+from .metrics import Summary, format_summary, summarize
 from .model import Request
 from .outputs import new_run_dir, write_run
 from .simulation import Simulation
@@ -35,17 +33,29 @@ def log_events(record: TickRecord) -> None:
         log.info(e.to_line())
 
 
-def run(cfg: SimConfig, requests: list[Request], out_root: str | Path | None = "runs",
-        verbose: bool = False) -> RunResult:
-    dispatcher = OnlyCarDispatcher(NoCheck())
-    controller = LookController()
-    sim = Simulation(cfg, requests, dispatcher, controller, listeners=[log_events] if verbose else [])
+def run(
+    cfg: SimConfig,
+    requests: list[Request],
+    dispatcher: str = DEFAULTS["dispatcher"],
+    capacity_check: str = DEFAULTS["capacity_check"],
+    controller: str = DEFAULTS["controller"],
+    out_root: str | Path | None = "runs",
+    verbose: bool = False,
+) -> RunResult:
+    sim = build_simulation(cfg, requests, dispatcher, capacity_check, controller,
+                           listeners=[log_events] if verbose else [])
     sim.run()
-    info = {"dispatcher": dispatcher.name, "capacity_check": dispatcher.capacity.name,
-            "controller": controller.name, **asdict(cfg)}
+    info = {"dispatcher": dispatcher, "capacity_check": capacity_check, "controller": controller, **asdict(cfg)}
     summary = summarize(sim.passengers, sim.records, cfg, info)
     run_dir = None
     if out_root is not None:
-        run_dir = new_run_dir(out_root, dispatcher.name)
+        run_dir = new_run_dir(out_root, dispatcher)
         write_run(run_dir, sim.records, summary, sim.passengers)
     return RunResult(sim, summary, run_dir)
+
+
+def summary_text(result: RunResult) -> str:
+    text = format_summary(result.summary)
+    if result.run_dir is not None:
+        text += f"\nWrote {result.run_dir}/\n"
+    return text

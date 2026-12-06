@@ -17,6 +17,19 @@ Options: `--floors`, `--cars`, `--capacity`, `--stop-ticks`, `--start-floor`, `-
 Each run writes a folder under `runs/` with `positions.csv` (the required position log), `car_states.csv`,
 `events.log`, `summary.txt` / `summary.json` and `trace.json`.
 
+Generate random requests: `uv run python -m elevator_sim random --n 50 --floors 20 --seed 1 > my.csv`.
+
+## Web app
+
+```bash
+uv sync --extra web
+uv run --extra web python -m web          # then open http://127.0.0.1:8000
+```
+
+Set the building and algorithm, paste or generate requests, and press **Run simulation**. The server runs the same
+engine as the CLI, writes the same run folder under `runs/`, and prints the summary to the console. The page then plays
+the run back: play / pause, step forward and back (← →), scrub, change speed. Click a passenger to follow them.
+
 ## Tests
 
 ```bash

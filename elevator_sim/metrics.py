@@ -109,7 +109,7 @@ def format_summary(s: Summary) -> str:
         else:
             lines.append(f"{label:<14}{stat.min:>7g}{stat.avg:>8.1f}{stat.p95:>7g}{stat.max:>7g}")
     lines.append("(Ideal total = a private car already waiting at the passenger's floor; ideal wait is 0.)")
-    lines += ["", f"Overflowed passengers: {s.overflowed}   (every car fully booked when they requested)"]
+    lines += ["", f"Overflowed passengers: {s.overflowed}   (requested when every car was already fully booked)"]
     if s.observations:
         lines += ["", "Observations:"] + [f"- {o}" for o in s.observations]
     return "\n".join(lines) + "\n"

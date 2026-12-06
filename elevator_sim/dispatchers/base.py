@@ -26,6 +26,7 @@ class Assignment:
 
 class Dispatcher(ABC):
     name: ClassVar[str]
+    description: ClassVar[str] = ""
 
     def __init__(self, capacity: CapacityPolicy):
         self.capacity = capacity

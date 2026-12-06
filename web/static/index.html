@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Elevator Sim</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>Elevator Sim</h1>
+  <span id="run-info" class="muted"></span>
+</header>
+
+<main>
+  <aside id="setup" class="panel">
+    <h2>Building</h2>
+    <div class="grid2">
+      <label>Floors <input id="floors" type="number" min="2" placeholder="auto"></label>
+      <label>Cars <input id="cars" type="number" min="1" max="20" value="3"></label>
+      <label>Capacity <input id="capacity" type="number" min="1" value="8"></label>
+      <label>Stop ticks <input id="stop-ticks" type="number" min="1" value="1"></label>
+      <label>Start floor <input id="start-floor" type="number" min="1" value="1"></label>
+    </div>
+
+    <h2>Algorithm</h2>
+    <label>Dispatcher <select id="dispatcher"></select></label>
+    <p id="dispatcher-desc" class="desc"></p>
+    <label>Capacity check <select id="capacity-check"></select></label>
+    <p id="capacity-desc" class="desc"></p>
+    <label>Car controller <select id="controller"></select></label>
+
+    <h2>Requests</h2>
+    <div class="row">
+      <select id="scenario"><option value="">Load a sample…</option></select>
+    </div>
+    <div class="row random-row">
+      <label>n <input id="rand-n" type="number" min="1" value="30"></label>
+      <label>over <input id="rand-horizon" type="number" min="0" value="60"> ticks</label>
+      <label>seed <input id="rand-seed" type="number" value="1"></label>
+      <button id="random" type="button" title="Random requests over the current number of floors">Random</button>
+    </div>
+    <textarea id="requests" spellcheck="false" rows="12"></textarea>
+    <button id="run" class="primary" type="button">Run simulation</button>
+    <p id="error" class="error"></p>
+  </aside>
+
+  <section id="stage" class="panel">
+    <div id="player">
+      <button id="first" type="button" title="First tick (Home)">⏮</button>
+      <button id="back" type="button" title="Step back (←)">◀</button>
+      <button id="play" type="button" title="Play / pause (Space)">▶</button>
+      <button id="fwd" type="button" title="Step forward (→)">▶|</button>
+      <button id="last" type="button" title="Last tick (End)">⏭</button>
+      <input id="scrub" type="range" min="0" max="0" value="0">
+      <span id="tick-label" class="mono">t = –</span>
+      <label class="speed">speed
+        <select id="speed">
+          <option value="1">1 tick/s</option>
+          <option value="2">2 ticks/s</option>
+          <option value="4" selected>4 ticks/s</option>
+          <option value="8">8 ticks/s</option>
+          <option value="16">16 ticks/s</option>
+          <option value="32">32 ticks/s</option>
+          <option value="64">64 ticks/s</option>
+        </select>
+      </label>
+    </div>
+    <div id="legend" class="muted">
+      <span>▲▼ waiting passenger (color = assigned car, arrow = direction)</span>
+      <span>◂ rider's destination</span>
+      <span>dashed car = doors open</span>
+    </div>
+    <div id="building-wrap"><svg id="building" xmlns="http://www.w3.org/2000/svg"></svg></div>
+  </section>
+
+  <aside id="inspector" class="panel">
+    <h2>Cars at <span id="tick-title" class="mono">t = –</span></h2>
+    <table id="cars-table" class="compact">
+      <thead><tr><th>Car</th><th>Floor</th><th>Action</th><th>Dir</th><th>Load</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <h3>Events this tick</h3>
+    <ul id="events" class="events mono"></ul>
+    <h3>Summary</h3>
+    <div id="summary"></div>
+  </aside>
+</main>
+
+<section id="passengers" class="panel">
+  <h2>Passengers <span class="muted">(click a row to follow that passenger)</span></h2>
+  <div class="table-wrap">
+    <table id="pass-table" class="compact">
+      <thead><tr>
+        <th>Id</th><th>Trip</th><th>Car</th><th>Requested</th><th>Boarded</th><th>Arrived</th>
+        <th>Wait</th><th>Total</th><th>Ideal</th><th>State at t</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
+<script src="/static/building.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
