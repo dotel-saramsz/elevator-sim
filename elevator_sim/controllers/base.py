@@ -23,8 +23,6 @@ class CarController(ABC):
 
     def decide(self, car: Car, cfg: SimConfig) -> Action:
         """This tick's action, derived from next_stop. Shared by every controller."""
-        if car.dwell_left > 0:
-            return Action(ActionKind.DWELL, car.direction)
         stop = self.next_stop(car, cfg)
         if stop is None:
             return Action.idle()

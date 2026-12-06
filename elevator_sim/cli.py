@@ -12,10 +12,9 @@ import sys
 
 from .config import SimConfig
 from .factory import DEFAULTS
-from .inputs import max_floor, read_requests
 from .registry import CAPACITY_CHECKS, CONTROLLERS, DISPATCHERS
 from .runner import run, summary_text
-from .scenarios import random_requests, to_csv
+from .requests import max_floor, random_requests, read_requests, to_csv
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -28,7 +27,6 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--floors", type=int, help="number of floors (default: highest floor in the input)")
     r.add_argument("--cars", type=int, default=1, help="number of cars (default 1)")
     r.add_argument("--capacity", type=int, default=8, help="max riders per car (default 8)")
-    r.add_argument("--stop-ticks", type=int, default=1, help="ticks the doors stay open per stop (default 1)")
     r.add_argument("--start-floor", type=int, default=1, help="floor every car starts on (default 1)")
     r.add_argument("--max-ticks", type=int, default=100_000, help="give up after this many ticks (default 100000)")
     r.add_argument("--dispatcher", choices=list(DISPATCHERS), default=DEFAULTS["dispatcher"])
@@ -58,7 +56,6 @@ def main(argv: list[str] | None = None) -> int:
             n_floors=args.floors or max(2, max_floor(reqs)),
             n_cars=args.cars,
             capacity=args.capacity,
-            stop_ticks=args.stop_ticks,
             start_floor=args.start_floor,
             max_ticks=args.max_ticks,
         )

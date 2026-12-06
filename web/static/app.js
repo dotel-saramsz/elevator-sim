@@ -96,7 +96,6 @@ async function runSimulation() {
       n_floors: Number.isFinite(floors) ? floors : null,
       n_cars: num("cars", 1),
       capacity: num("capacity", 8),
-      stop_ticks: num("stop-ticks", 1),
       start_floor: num("start-floor", 1),
     },
     dispatcher: $("dispatcher").value,
@@ -223,7 +222,7 @@ function renderEvents(frame) {
   const ul = $("events");
   const shown = frame.events;
   if (!shown.length) { ul.innerHTML = `<li class="none">Nothing happened this tick.</li>`; return; }
-  const verb = { ASSIGN: "assigned to", BOARD: "boarded", ALIGHT: "got off", CAR_FULL: "no room on", PASS: "passed by" };
+  const verb = { ASSIGN: "assigned to", BOARD: "boarded", GET_OFF: "got off", PASS: "passed by" };
   ul.innerHTML = shown.map(e => `
     <li class="ev-${e.kind}"><span class="ev-kind">${e.kind.replace("_", " ")}</span>
       <span class="ev-text"><b>${escapeHtml(e.passenger_id)}</b> ${verb[e.kind] || ""} <b>${e.car}</b> at floor ${e.floor}
@@ -267,7 +266,7 @@ function buildPassengerTable() {
   const tbody = $("pass-table").querySelector("tbody");
   const dash = (x) => (x === null || x === undefined ? "–" : x);
   tbody.innerHTML = state.trace.passengers.map(p => `
-    <tr data-pid="${escapeHtml(p.id)}" title="${p.car}, board t=${dash(p.board_time)}, off t=${dash(p.alight_time)}, ideal total ${p.ideal_total}">
+    <tr data-pid="${escapeHtml(p.id)}" title="${p.car}, board t=${dash(p.board_time)}, off t=${dash(p.get_off_time)}, ideal total ${p.ideal_total}">
       <td>${escapeHtml(p.id)}</td>
       <td title="${p.car}"><span class="dot" style="background:${carColor(p.car_id)}"></span>${p.source}→${p.dest}${p.overflowed ? " ⚠" : ""}</td>
       <td class="num">${p.request_time}</td><td class="num">${dash(p.wait)}</td><td class="num">${dash(p.total)}</td>

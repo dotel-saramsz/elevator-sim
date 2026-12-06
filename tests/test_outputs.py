@@ -5,7 +5,7 @@ import csv
 import pytest
 
 from elevator_sim.cli import main
-from elevator_sim.inputs import parse_requests
+from elevator_sim.requests import parse_requests
 from elevator_sim.metrics import percentile
 from elevator_sim.model import Request
 
@@ -36,7 +36,7 @@ def test_cli_writes_every_output(tmp_path, capsys):
 
     (run_dir,) = (tmp_path / "runs").iterdir()
     names = sorted(p.name for p in run_dir.iterdir())
-    assert names == ["car_states.csv", "events.log", "positions.csv", "summary.json", "summary.txt", "trace.json"]
+    assert names == ["car_states.csv", "passenger_events.log", "positions.csv", "summary.json", "summary.txt", "trace.json"]
 
     rows = list(csv.reader((run_dir / "positions.csv").open()))
     assert rows[0] == ["time", "E1"]

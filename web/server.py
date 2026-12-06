@@ -18,10 +18,9 @@ from pydantic import BaseModel, Field
 
 from elevator_sim.config import SimConfig
 from elevator_sim.factory import DEFAULTS, options
-from elevator_sim.inputs import max_floor, parse_requests
 from elevator_sim.outputs import trace_dict
 from elevator_sim.runner import run, summary_text
-from elevator_sim.scenarios import random_requests, to_csv
+from elevator_sim.requests import max_floor, parse_requests, random_requests, to_csv
 from elevator_sim.simulation import SimulationError
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -38,7 +37,6 @@ class ConfigIn(BaseModel):
     n_floors: int | None = Field(default=None, description="blank = highest floor in the requests")
     n_cars: int = 3
     capacity: int = 8
-    stop_ticks: int = 1
     start_floor: int = 1
 
 
@@ -89,7 +87,6 @@ def simulate(body: SimulateIn) -> dict:
             n_floors=c.n_floors or max(2, max_floor(reqs)),
             n_cars=c.n_cars,
             capacity=c.capacity,
-            stop_ticks=c.stop_ticks,
             start_floor=c.start_floor,
         )
         result = run(cfg, reqs, body.dispatcher, body.capacity_check, body.controller, out_root=RUNS)

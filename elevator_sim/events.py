@@ -11,9 +11,8 @@ from .model import car_name
 class EventKind(Enum):
     ASSIGN = "ASSIGN"       # a new request was given a car
     BOARD = "BOARD"         # doors opened at the source and the passenger got on
-    ALIGHT = "ALIGHT"       # doors opened at the destination
-    CAR_FULL = "CAR_FULL"   # doors opened at their floor but there was no seat; they wait for the next pass
-    PASS = "PASS"           # the car left a floor where one of its own passengers is still waiting
+    GET_OFF = "GET_OFF"     # doors opened at the destination
+    PASS = "PASS"           # the car left a floor where one of its own passengers is still waiting (wrong way, or no seat)
 
 
 @dataclass(frozen=True)
@@ -27,7 +26,7 @@ class Event:
 
     def to_line(self) -> str:
         return (
-            f"t={self.t:<5} {car_name(self.car_id):<4} @{self.floor:<4} "
+            f"t={self.t:<5} {car_name(self.car_id):<4} Floor {self.floor:<4}"
             f"{self.kind.value:<9} {self.passenger_id}  {self.detail}"
         ).rstrip()
 
@@ -44,9 +43,9 @@ class CarFrame:
 
     car_id: int
     floor: int              # position at the START of tick t (this is the positions.csv value)
-    action: str             # IDLE / MOVE / STOP / DWELL during tick t
+    action: str             # IDLE / MOVE / STOP during tick t
     direction: str          # direction after the tick's decision (UP / DOWN / IDLE)
-    load: int               # riders after the tick (after alighting/boarding)
+    load: int               # riders after the tick (after getting off/boarding)
 
 
 @dataclass
@@ -54,7 +53,7 @@ class TickRecord:
     """Everything about tick t. Car positions are as of the start of t; loads are as of the end of t.
 
     Who is waiting or riding at tick t isn't stored per tick (that would be O(passengers) every tick). It is derived
-    from each passenger's timestamps: waiting if request_time <= t < board_time, riding if board_time <= t < alight_time.
+    from each passenger's timestamps: waiting if request_time <= t < board_time, riding if board_time <= t < get_off_time.
     """
 
     t: int

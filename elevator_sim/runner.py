@@ -46,7 +46,7 @@ def run(
                            listeners=[log_events] if verbose else [])
     sim.run()
     info = {"dispatcher": dispatcher, "capacity_check": capacity_check, "controller": controller, **asdict(cfg)}
-    summary = summarize(sim.passengers, sim.records, cfg, info)
+    summary = summarize(sim.passengers, sim.records, info)
     run_dir = None
     if out_root is not None:
         run_dir = new_run_dir(out_root, dispatcher)

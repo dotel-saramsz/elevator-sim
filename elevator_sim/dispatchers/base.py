@@ -11,9 +11,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import ClassVar
 
-from ..capacity import CapacityPolicy
-from ..context import DispatchContext
 from ..model import Car, Passenger
+from .capacity import CapacityPolicy
+from .context import DispatchContext
 
 
 @dataclass(frozen=True)

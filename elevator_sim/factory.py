@@ -4,8 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-# Importing the packages runs their @register decorators.
-from . import capacity as _capacity  # noqa: F401
+# Importing the packages runs their @register decorators (dispatchers/ also registers the capacity checks).
 from . import controllers as _controllers  # noqa: F401
 from . import dispatchers as _dispatchers  # noqa: F401
 from .config import SimConfig

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from ..context import DispatchContext
+from .context import DispatchContext
 from ..model import Car, Passenger
 from ..registry import register_dispatcher
 from .base import Dispatcher

@@ -5,10 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from .config import SimConfig
+from ..config import SimConfig
 
 if TYPE_CHECKING:
-    from .controllers.base import CarController
+    from ..controllers.base import CarController
 
 
 @dataclass(frozen=True)

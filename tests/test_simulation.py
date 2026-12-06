@@ -29,32 +29,23 @@ def test_alice_five_to_eleven_with_car_at_three():
     sim = one_car_sim([Request(0, "Alice", 5, 11)], n_floors=12, start_floor=3)
     sim.run()
     alice = by_id(sim)["Alice"]
-    assert (alice.board_time, alice.alight_time) == (2, 9)
+    assert (alice.board_time, alice.get_off_time) == (2, 9)
     assert (alice.wait, alice.travel, alice.total) == (2, 7, 9)
-    assert alice.ideal_total(stop_ticks=1) == 7
+    assert alice.ideal_total == 7
 
 
 def test_same_tick_boarding_when_car_is_already_there():
     sim = one_car_sim([Request(0, "X", 1, 3)], n_floors=5)
     sim.run()
     x = by_id(sim)["X"]
-    assert x.wait == 0 and x.total == x.ideal_total(1) == 3
+    assert x.wait == 0 and x.total == x.ideal_total == 3
 
 
 def test_ticks_through_idle_time_before_late_requests():
     sim = one_car_sim([Request(5, "late", 1, 2)], n_floors=3)
     sim.run()
-    assert [r.t for r in sim.records] == list(range(8))       # 0..4 idle, 5 board, 6 move, 7 alight
+    assert [r.t for r in sim.records] == list(range(8))       # 0..4 idle, 5 board, 6 move, 7 get off
     assert [r.cars[0].action for r in sim.records[:5]] == ["IDLE"] * 5
-
-
-def test_longer_stops_cost_more_ticks():
-    sim = one_car_sim([Request(0, "Alice", 5, 11)], n_floors=12, start_floor=3, stop_ticks=2)
-    sim.run()
-    alice = by_id(sim)["Alice"]
-    assert (alice.wait, alice.total) == (2, 10)              # 2 to arrive, 2 with doors open, 6 floors
-    assert alice.ideal_total(stop_ticks=2) == 8
-    assert [r.cars[0].action for r in sim.records[2:4]] == ["STOP", "DWELL"]
 
 
 def test_capacity_is_enforced_and_extra_riders_get_the_next_trip():
@@ -63,7 +54,7 @@ def test_capacity_is_enforced_and_extra_riders_get_the_next_trip():
     sim.run()
     p = by_id(sim)
     assert [p[f"p{i}"].board_time for i in range(4)] == [0, 0, 10, 10]   # oldest first; others on trip 2
-    full = [e for r in sim.records for e in r.events if e.kind is EventKind.CAR_FULL]
+    full = [e for r in sim.records for e in r.events if e.kind is EventKind.PASS and e.detail.startswith("car full")]
     assert {e.passenger_id for e in full} == {"p2", "p3"}
     assert max(r.cars[0].load for r in sim.records) == 2
 
@@ -73,8 +64,8 @@ def test_full_car_does_not_stop_for_pickups():
     sim.run()
     p = by_id(sim)
     # A fills the car, so it passes B at floor 5 without opening; B is fetched after A gets off.
-    assert p["A"].alight_time == 10
-    assert p["B"].board_time > p["A"].alight_time
+    assert p["A"].get_off_time == 10
+    assert p["B"].board_time > p["A"].get_off_time
     stops_at_5_going_up = [r.t for r in sim.records if r.cars[0].floor == 5 and r.cars[0].action == "STOP"
                            and r.t < 10]
     assert stops_at_5_going_up == []
@@ -85,7 +76,7 @@ def test_turnaround_pickup_takes_the_waiting_direction():
     sim = one_car_sim([Request(0, "D", 4, 2)], n_floors=5)
     sim.run()
     d = by_id(sim)["D"]
-    assert (d.board_time, d.alight_time) == (3, 6)
+    assert (d.board_time, d.get_off_time) == (3, 6)
     assert sim.records[3].cars[0].direction == "DOWN"
 
 
@@ -95,7 +86,7 @@ def test_random_runs_deliver_everyone(seed):
     sim = one_car_sim(reqs, n_floors=15, capacity=1 + seed % 6)
     sim.run()                                   # invariants are checked every tick
     assert all(p.total is not None for p in sim.passengers)
-    assert all(p.total >= p.ideal_total(1) for p in sim.passengers)
+    assert all(p.total >= p.ideal_total for p in sim.passengers)
 
 
 def test_max_ticks_guard_raises():

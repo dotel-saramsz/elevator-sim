@@ -26,7 +26,7 @@ def test_cannot_leave_the_building():
         mechanics.execute_tick(c, Action(ActionKind.MOVE, Direction.UP), 0, CFG)
 
 
-def test_open_doors_alights_before_boarding_and_respects_capacity():
+def test_open_doors_gets_off_before_boarding_and_respects_capacity():
     c = Car(id=0, floor=3, direction=Direction.UP)
     rider = Passenger(Request(0, "off", 1, 3), car_id=0, board_time=0)
     c.riders = [rider, Passenger(Request(0, "stay", 1, 9), car_id=0, board_time=0)]
@@ -34,11 +34,11 @@ def test_open_doors_alights_before_boarding_and_respects_capacity():
 
     events = mechanics.open_doors(c, 5, CFG)
 
-    assert rider.alight_time == 5
+    assert rider.get_off_time == 5
     assert [p.id for p in c.riders] == ["stay", "new1"]          # one seat freed; oldest up-passenger takes it
     assert [p.id for p in c.assigned] == ["new2", "down"]        # no seat / wrong direction
     kinds = [(e.kind, e.passenger_id) for e in events]
-    assert kinds == [(EventKind.ALIGHT, "off"), (EventKind.BOARD, "new1"), (EventKind.CAR_FULL, "new2")]
+    assert kinds == [(EventKind.GET_OFF, "off"), (EventKind.BOARD, "new1")]          # new2 just waits; PASS is logged on departure
 
 
 def test_stop_sets_direction_before_boarding():
@@ -46,12 +46,3 @@ def test_stop_sets_direction_before_boarding():
     c.assigned = [waiting("d", 6, 2)]
     mechanics.execute_tick(c, Action(ActionKind.STOP, Direction.DOWN), 4, CFG)
     assert c.direction is Direction.DOWN and [p.id for p in c.riders] == ["d"]
-
-
-def test_stop_ticks_hold_the_doors_open():
-    cfg = SimConfig(n_floors=10, stop_ticks=3)
-    c = Car(id=0, floor=2, direction=Direction.UP)
-    mechanics.execute_tick(c, Action(ActionKind.STOP, Direction.UP), 0, cfg)
-    assert c.dwell_left == 2
-    mechanics.execute_tick(c, Action(ActionKind.DWELL, Direction.UP), 1, cfg)
-    assert c.dwell_left == 1 and c.floor == 2

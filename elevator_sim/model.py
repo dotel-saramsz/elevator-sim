@@ -9,6 +9,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum, IntEnum
 
+from .config import STOP_TICKS
+
 
 class Direction(IntEnum):
     DOWN = -1
@@ -47,7 +49,7 @@ class Passenger:
     request: Request
     car_id: int | None = None        # set once, by Simulation, at assignment (final under Destination Dispatch)
     board_time: int | None = None    # when the doors opened at the source and they got on
-    alight_time: int | None = None   # when the doors opened at the destination
+    get_off_time: int | None = None   # when the doors opened at the destination
     overflowed: bool = False         # every car was fully booked when they requested
 
     # Convenience views of the request
@@ -73,7 +75,7 @@ class Passenger:
 
     @property
     def state(self) -> PassengerState:
-        if self.alight_time is not None:
+        if self.get_off_time is not None:
             return PassengerState.DONE
         if self.board_time is not None:
             return PassengerState.RIDING
@@ -86,17 +88,18 @@ class Passenger:
 
     @property
     def travel(self) -> int | None:
-        if self.alight_time is None or self.board_time is None:
+        if self.get_off_time is None or self.board_time is None:
             return None
-        return self.alight_time - self.board_time
+        return self.get_off_time - self.board_time
 
     @property
     def total(self) -> int | None:
-        return None if self.alight_time is None else self.alight_time - self.request_time
+        return None if self.get_off_time is None else self.get_off_time - self.request_time
 
-    def ideal_total(self, stop_ticks: int) -> int:
-        """Total on a private car already waiting at the source: board, then ride straight there."""
-        return abs(self.dest - self.source) + stop_ticks
+    @property
+    def ideal_total(self) -> int:
+        """Total on a private car already waiting at the source: one boarding stop, then ride straight there."""
+        return STOP_TICKS + abs(self.dest - self.source)
 
 
 @dataclass(eq=False)
@@ -106,7 +109,6 @@ class Car:
     direction: Direction = Direction.IDLE
     riders: list[Passenger] = field(default_factory=list)     # on board
     assigned: list[Passenger] = field(default_factory=list)   # assigned to this car, still waiting at their floor
-    dwell_left: int = 0                       # extra ticks the doors stay open (only when stop_ticks > 1)
 
     @property
     def name(self) -> str:
@@ -137,8 +139,7 @@ class Stop:
 class ActionKind(Enum):
     IDLE = "IDLE"     # nothing to do
     MOVE = "MOVE"     # move one floor in `direction`
-    STOP = "STOP"     # open the doors here (alight, then board)
-    DWELL = "DWELL"   # doors still open from a stop (only when stop_ticks > 1)
+    STOP = "STOP"     # open the doors here (get off, then board)
 
 
 @dataclass(frozen=True)

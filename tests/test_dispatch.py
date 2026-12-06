@@ -5,10 +5,10 @@ import json
 
 import pytest
 
-from elevator_sim.capacity import Committed, NoCheck
+from elevator_sim.dispatchers.capacity import Committed, NoCheck
 from elevator_sim.cli import main
 from elevator_sim.config import SimConfig
-from elevator_sim.context import DispatchContext
+from elevator_sim.dispatchers.context import DispatchContext
 from elevator_sim.controllers import LookController
 from elevator_sim.dispatchers import RoundRobinDispatcher
 from elevator_sim.events import EventKind
@@ -78,12 +78,13 @@ def test_random_multi_car_runs_deliver_everyone(n_cars, check, seed):
         assert not any(p.overflowed for p in s.passengers)
 
 
-def test_committed_check_means_no_car_full_without_overflow():
+def test_committed_check_means_no_full_car_pass_without_overflow():
     reqs = random_requests(7, n=60, floors=15, horizon=200)    # light load
     s = sim(reqs, n_floors=15, n_cars=4, capacity=6)
     s.run()
     if not any(p.overflowed for p in s.passengers):
-        assert not any(e.kind is EventKind.CAR_FULL for r in s.records for e in r.events)
+        assert not any(e.kind is EventKind.PASS and e.detail.startswith("car full")
+                       for r in s.records for e in r.events)
 
 
 def test_registry_and_factory():

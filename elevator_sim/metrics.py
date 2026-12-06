@@ -6,8 +6,7 @@ import math
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
 
-from .config import SimConfig
-from .events import EventKind, TickRecord
+from .events import TickRecord
 from .model import Passenger, PassengerState
 
 
@@ -42,19 +41,17 @@ class Summary:
     total: Stat | None
     ideal_total: Stat | None
     overflowed: int                 # requested when every car was fully booked
-    car_full_events: int            # doors opened with no seat for someone (a symptom; only under overload)
     observations: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return asdict(self)
 
 
-def summarize(passengers: Sequence[Passenger], records: Sequence[TickRecord], cfg: SimConfig, run: dict) -> Summary:
+def summarize(passengers: Sequence[Passenger], records: Sequence[TickRecord], run: dict) -> Summary:
     done = [p for p in passengers if p.state is PassengerState.DONE]
     waits = [p.wait for p in done]
     totals = [p.total for p in done]
-    ideals = [p.ideal_total(cfg.stop_ticks) for p in done]
-    car_full = sum(1 for r in records for e in r.events if e.kind is EventKind.CAR_FULL)
+    ideals = [p.ideal_total for p in done]
 
     s = Summary(
         run=run,
@@ -65,7 +62,6 @@ def summarize(passengers: Sequence[Passenger], records: Sequence[TickRecord], cf
         total=Stat.of(totals),
         ideal_total=Stat.of(ideals),
         overflowed=sum(1 for p in passengers if p.overflowed),
-        car_full_events=car_full,
     )
     s.observations = _observations(s, done)
     return s
@@ -87,9 +83,8 @@ def _observations(s: Summary, done: Sequence[Passenger]) -> list[str]:
         obs.append(f"On average a trip took {overhead:.1f} ticks longer than its ideal total "
                    f"({overhead / s.total.avg:.0%} of the average total is waiting and sharing).")
     if s.overflowed:
-        obs.append(f"{s.overflowed} passengers requested when every car was fully booked (demand exceeded capacity).")
-    if s.car_full_events:
-        obs.append(f"Doors opened with no seat for someone {s.car_full_events} times.")
+        who = "passenger" if s.overflowed == 1 else "passengers"
+        obs.append(f"{s.overflowed} {who} requested when every car was fully booked (demand exceeded capacity).")
     return obs
 
 
@@ -98,7 +93,7 @@ def format_summary(s: Summary) -> str:
     lines = [
         f"Run: dispatcher={r['dispatcher']} capacity_check={r['capacity_check']} controller={r['controller']} | "
         f"{r['n_floors']} floors, {r['n_cars']} car{'s' if r['n_cars'] != 1 else ''}, "
-        f"capacity {r['capacity']}, stop={r['stop_ticks']} tick{'s' if r['stop_ticks'] != 1 else ''}",
+        f"capacity {r['capacity']}",
         f"Passengers: {s.delivered}/{s.passengers} delivered   Ticks simulated: {s.ticks}",
         "",
         f"{'':<14}{'min':>7}{'avg':>8}{'p95':>7}{'max':>7}",

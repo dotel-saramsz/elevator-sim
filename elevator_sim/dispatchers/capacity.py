@@ -1,4 +1,5 @@
-"""Capacity checks: "does this car have room for this passenger?" A Strategy, injected into every dispatcher.
+"""Capacity checks: "does this car have room for this passenger?" A Strategy, injected into every dispatcher
+(lives in dispatchers/ because only dispatchers use it).
 
 This is the assignment-time check. Mechanics separately enforces capacity at boarding, always.
 """
@@ -9,8 +10,8 @@ from abc import ABC, abstractmethod
 from typing import ClassVar
 
 from .context import DispatchContext
-from .model import Car, Passenger
-from .registry import register_capacity_check
+from ..model import Car, Passenger
+from ..registry import register_capacity_check
 
 
 class CapacityPolicy(ABC):

@@ -17,7 +17,7 @@ function el(tag, attrs = {}, parent = null) {
 function passengerState(p, t) {
   if (p.request_time > t) return "NOT-YET";
   if (p.board_time === null || p.board_time > t) return "WAITING";
-  if (p.alight_time === null || p.alight_time > t) return "RIDING";
+  if (p.get_off_time === null || p.get_off_time > t) return "RIDING";
   return "DONE";
 }
 
@@ -122,7 +122,7 @@ class BuildingView {
 
     // A brief glow on the floors where someone boarded or got off this tick.
     this.flashLayer.innerHTML = "";
-    const flashed = new Set(frame.events.filter(e => e.kind === "BOARD" || e.kind === "ALIGHT")
+    const flashed = new Set(frame.events.filter(e => e.kind === "BOARD" || e.kind === "GET_OFF")
                                         .map(e => `${e.car_id}:${e.floor}`));
     for (const key of flashed) {
       const [c, f] = key.split(":").map(Number);
@@ -180,7 +180,7 @@ class BuildingView {
     frame.cars.forEach((cf, c) => {
       const car = this.cars[c];
       car.g.style.transform = `translate(${this.shaftX(c)}px, ${this.floorY(cf.floor)}px)`;
-      car.g.classList.toggle("open", cf.action === "STOP" || cf.action === "DWELL");
+      car.g.classList.toggle("open", cf.action === "STOP");
       car.g.classList.toggle("idle", cf.action === "IDLE" && cf.load === 0);
       car.g.classList.toggle("selected", ridersByCar[c].some(p => p.id === selectedId));
       const arrow = cf.direction === "UP" ? "▲" : cf.direction === "DOWN" ? "▼" : "";

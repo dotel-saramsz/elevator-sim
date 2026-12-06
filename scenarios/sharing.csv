@@ -1,0 +1,5 @@
+# Sharing a ride: P goes 1 -> 9; Q asks at t=2 for 4 -> 7, right on P's path. Run with --floors 10.
+# The car stops for Q on the way up, so P pays for Q's two stops. Expect P total 11 (ideal 9), Q wait 2.
+time,id,source,dest
+0,P,1,9
+2,Q,4,7

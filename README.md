@@ -13,9 +13,9 @@ uv sync
 uv run python -m elevator_sim run scenarios/spec_example.csv
 ```
 
-Options: `--floors`, `--cars`, `--capacity`, `--stop-ticks`, `--start-floor`, `--out`, `-v` (print every event live).
+Options: `--floors`, `--cars`, `--capacity`, `--start-floor`, `--out`, `-v` (print every event live).
 Each run writes a folder under `runs/` with `positions.csv` (the required position log), `car_states.csv`,
-`events.log`, `summary.txt` / `summary.json` and `trace.json`.
+`passenger_events.log`, `summary.txt` / `summary.json` and `trace.json`.
 
 Generate random requests: `uv run python -m elevator_sim random --n 50 --floors 20 --seed 1 > my.csv`.
 

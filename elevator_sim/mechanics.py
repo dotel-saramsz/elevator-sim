@@ -16,20 +16,14 @@ from .model import Action, ActionKind, Car, Direction
 
 
 def execute_tick(car: Car, action: Action, t: int, cfg: SimConfig) -> list[Event]:
-    """Exactly one tick of one car: move one floor, idle, open the doors, or keep them open."""
-    if action.kind is ActionKind.DWELL:
-        car.dwell_left -= 1
-        return []
-
+    """Exactly one tick of one car: move one floor, idle, or stop (open the doors)."""
     if action.kind is ActionKind.IDLE:
         car.direction = Direction.IDLE
         return []
 
     if action.kind is ActionKind.STOP:
         car.direction = action.direction          # turnarounds flip here, before anyone boards
-        events = open_doors(car, t, cfg)
-        car.dwell_left = cfg.stop_ticks - 1
-        return events
+        return open_doors(car, t, cfg)
 
     # MOVE
     if action.direction is Direction.IDLE:
@@ -47,17 +41,18 @@ def open_doors(car: Car, t: int, cfg: SimConfig) -> list[Event]:
 
     1. Riders whose destination is this floor get off.
     2. This car's waiting passengers here who are heading the car's way get on, oldest request first,
-       up to capacity. Anyone who doesn't fit gets a CAR_FULL event and waits for the car's next pass.
+       up to capacity. Anyone who doesn't fit stays assigned for the car's next pass
+       (logged as PASS "car full" when the car leaves).
     """
     events: list[Event] = []
 
     staying = []
     for p in car.riders:
         if p.dest == car.floor:
-            p.alight_time = t
-            events.append(Event(t, EventKind.ALIGHT, car.id, car.floor, p.id,
+            p.get_off_time = t
+            events.append(Event(t, EventKind.GET_OFF, car.id, car.floor, p.id,
                                 f"wait={p.wait} travel={p.travel} total={p.total} "
-                                f"(ideal {p.ideal_total(cfg.stop_ticks)})"))
+                                f"(ideal {p.ideal_total})"))
         else:
             staying.append(p)
     car.riders = staying
@@ -65,15 +60,13 @@ def open_doors(car: Car, t: int, cfg: SimConfig) -> list[Event]:
     here = [p for p in car.assigned if p.source == car.floor and p.direction == car.direction]
     here.sort(key=lambda p: p.request_time)   # stable: ties keep assignment order
     for p in here:
-        if car.load < cfg.capacity:
-            car.assigned.remove(p)
-            p.board_time = t
-            car.riders.append(p)
-            events.append(Event(t, EventKind.BOARD, car.id, car.floor, p.id,
-                                f"({p.source}->{p.dest}) wait={p.wait}"))
-        else:
-            events.append(Event(t, EventKind.CAR_FULL, car.id, car.floor, p.id,
-                                f"no seat ({car.load}/{cfg.capacity}); waits for the next pass"))
+        if car.load >= cfg.capacity:
+            break
+        car.assigned.remove(p)
+        p.board_time = t
+        car.riders.append(p)
+        events.append(Event(t, EventKind.BOARD, car.id, car.floor, p.id,
+                            f"({p.source}->{p.dest}) wait={p.wait}"))
     return events
 
 
