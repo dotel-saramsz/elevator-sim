@@ -4,101 +4,145 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Elevator Sim</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='3' y='1' width='10' height='14' rx='2' fill='%237aa2ff'/></svg>">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<header>
-  <h1>Elevator Sim</h1>
-  <span id="run-info" class="muted"></span>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true"></span>
+    <div>
+      <div class="title">Elevator Sim</div>
+      <div class="subtitle">Destination dispatch · discrete time</div>
+    </div>
+  </div>
+  <div id="run-chips" class="chips"></div>
 </header>
 
-<main>
-  <aside id="setup" class="panel">
-    <h2>Building</h2>
-    <div class="grid2">
-      <label>Floors <input id="floors" type="number" min="2" placeholder="auto"></label>
-      <label>Cars <input id="cars" type="number" min="1" max="20" value="3"></label>
-      <label>Capacity <input id="capacity" type="number" min="1" value="8"></label>
-      <label>Stop ticks <input id="stop-ticks" type="number" min="1" value="1"></label>
-      <label>Start floor <input id="start-floor" type="number" min="1" value="1"></label>
-    </div>
+<main class="layout">
+  <!-- Setup -->
+  <aside class="panel setup">
+    <div class="setup-scroll">
+      <section>
+        <h2>Building</h2>
+        <div class="fields">
+          <label class="field"><span>Floors</span><input id="floors" type="number" min="2" placeholder="auto"></label>
+          <label class="field"><span>Cars</span><input id="cars" type="number" min="1" max="20" value="3"></label>
+          <label class="field"><span>Capacity</span><input id="capacity" type="number" min="1" value="8"></label>
+          <label class="field"><span>Stop ticks</span><input id="stop-ticks" type="number" min="1" value="1"></label>
+          <label class="field"><span>Start floor</span><input id="start-floor" type="number" min="1" value="1"></label>
+        </div>
+      </section>
 
-    <h2>Algorithm</h2>
-    <label>Dispatcher <select id="dispatcher"></select></label>
-    <p id="dispatcher-desc" class="desc"></p>
-    <label>Capacity check <select id="capacity-check"></select></label>
-    <p id="capacity-desc" class="desc"></p>
-    <label>Car controller <select id="controller"></select></label>
+      <section>
+        <h2>Dispatch</h2>
+        <label class="field wide"><span>Dispatcher</span><select id="dispatcher"></select></label>
+        <p id="dispatcher-desc" class="hint"></p>
+        <label class="field wide"><span>Capacity check</span><select id="capacity-check"></select></label>
+        <p id="capacity-desc" class="hint"></p>
+        <label class="field wide"><span>Car controller</span><select id="controller"></select></label>
+      </section>
 
-    <h2>Requests</h2>
-    <div class="row">
-      <select id="scenario"><option value="">Load a sample…</option></select>
+      <section>
+        <h2>Requests</h2>
+        <label class="field wide"><span>Sample</span>
+          <select id="scenario"><option value="">Choose a sample…</option></select>
+        </label>
+        <div class="random">
+          <label class="field"><span>Passengers</span><input id="rand-n" type="number" min="1" value="30"></label>
+          <label class="field"><span>Over ticks</span><input id="rand-horizon" type="number" min="0" value="60"></label>
+          <label class="field"><span>Seed</span><input id="rand-seed" type="number" value="1"></label>
+          <button id="random" class="btn ghost" type="button" title="Random requests over the current number of floors">Generate</button>
+        </div>
+        <div class="editor">
+          <div class="editor-head"><span>time, id, source, dest</span><span id="req-count"></span></div>
+          <textarea id="requests" spellcheck="false" rows="10"></textarea>
+        </div>
+      </section>
     </div>
-    <div class="row random-row">
-      <label>n <input id="rand-n" type="number" min="1" value="30"></label>
-      <label>over <input id="rand-horizon" type="number" min="0" value="60"> ticks</label>
-      <label>seed <input id="rand-seed" type="number" value="1"></label>
-      <button id="random" type="button" title="Random requests over the current number of floors">Random</button>
+    <div class="setup-foot">
+      <p id="error" class="error"></p>
+      <button id="run" class="btn primary" type="button">Run simulation</button>
     </div>
-    <textarea id="requests" spellcheck="false" rows="12"></textarea>
-    <button id="run" class="primary" type="button">Run simulation</button>
-    <p id="error" class="error"></p>
   </aside>
 
-  <section id="stage" class="panel">
-    <div id="player">
-      <button id="first" type="button" title="First tick (Home)">⏮</button>
-      <button id="back" type="button" title="Step back (←)">◀</button>
-      <button id="play" type="button" title="Play / pause (Space)">▶</button>
-      <button id="fwd" type="button" title="Step forward (→)">▶|</button>
-      <button id="last" type="button" title="Last tick (End)">⏭</button>
-      <input id="scrub" type="range" min="0" max="0" value="0">
-      <span id="tick-label" class="mono">t = –</span>
-      <label class="speed">speed
-        <select id="speed">
-          <option value="1">1 tick/s</option>
-          <option value="2">2 ticks/s</option>
-          <option value="4" selected>4 ticks/s</option>
-          <option value="8">8 ticks/s</option>
-          <option value="16">16 ticks/s</option>
-          <option value="32">32 ticks/s</option>
-          <option value="64">64 ticks/s</option>
-        </select>
-      </label>
+  <!-- Building + player -->
+  <section class="panel stage">
+    <div class="stage-head">
+      <div class="legend">
+        <span><i class="lg-wait"></i>waiting · color = assigned car</span>
+        <span><i class="lg-drop"></i>planned drop-off</span>
+        <span><i class="lg-pick"></i>planned pickup</span>
+        <span><i class="lg-open"></i>doors open</span>
+      </div>
     </div>
-    <div id="legend" class="muted">
-      <span>▲▼ waiting passenger (color = assigned car, arrow = direction)</span>
-      <span>◂ rider's destination</span>
-      <span>dashed car = doors open</span>
+    <div id="building-wrap" class="building-wrap"><svg id="building" xmlns="http://www.w3.org/2000/svg"></svg></div>
+
+    <div class="transport">
+      <div class="timeline">
+        <svg id="spark" preserveAspectRatio="none"></svg>
+        <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Tick">
+      </div>
+      <div class="controls">
+        <div class="clock"><span class="t-label">tick</span><span id="tick-now">0</span><span class="t-of">/ <span id="tick-max">0</span></span></div>
+        <div class="buttons">
+          <button id="first" class="icon" type="button" title="First tick (Home)">
+            <svg viewBox="0 0 24 24"><path d="M6 5v14M18 6l-8 6 8 6z"/></svg></button>
+          <button id="back" class="icon" type="button" title="Step back (←)">
+            <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <button id="play" class="icon play" type="button" title="Play / pause (Space)">
+            <svg class="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>
+            <svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+          <button id="fwd" class="icon" type="button" title="Step forward (→)">
+            <svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button id="last" class="icon" type="button" title="Last tick (End)">
+            <svg viewBox="0 0 24 24"><path d="M18 5v14M6 6l8 6-8 6z"/></svg></button>
+        </div>
+        <div id="speed" class="segmented" title="Playback speed (ticks per second)">
+          <button data-speed="1">1×</button><button data-speed="2">2×</button><button data-speed="4" class="on">4×</button>
+          <button data-speed="8">8×</button><button data-speed="16">16×</button><button data-speed="48">48×</button>
+        </div>
+      </div>
     </div>
-    <div id="building-wrap"><svg id="building" xmlns="http://www.w3.org/2000/svg"></svg></div>
   </section>
 
-  <aside id="inspector" class="panel">
-    <h2>Cars at <span id="tick-title" class="mono">t = –</span></h2>
-    <table id="cars-table" class="compact">
-      <thead><tr><th>Car</th><th>Floor</th><th>Action</th><th>Dir</th><th>Load</th></tr></thead>
-      <tbody></tbody>
-    </table>
-    <h3>Events this tick</h3>
-    <ul id="events" class="events mono"></ul>
-    <h3>Summary</h3>
-    <div id="summary"></div>
+  <!-- Inspector -->
+  <aside class="panel inspector">
+    <nav class="tabs">
+      <button data-tab="now" class="on">Now</button>
+      <button data-tab="passengers">Passengers</button>
+      <button data-tab="summary">Summary</button>
+    </nav>
+
+    <div class="tab-body" data-body="now">
+      <div class="cars" id="cars-list"></div>
+      <h3>Events this tick</h3>
+      <ul id="events" class="events"></ul>
+    </div>
+
+    <div class="tab-body" data-body="passengers" hidden>
+      <div class="pass-tools">
+        <div id="pass-filter" class="segmented small">
+          <button data-f="all" class="on">All</button><button data-f="WAITING">Waiting</button>
+          <button data-f="RIDING">Riding</button><button data-f="DONE">Done</button>
+        </div>
+        <input id="pass-search" type="search" placeholder="Find id">
+      </div>
+      <div class="table-wrap">
+        <table id="pass-table">
+          <thead><tr><th>Id</th><th>Trip</th><th class="num">Req</th><th class="num">Wait</th>
+            <th class="num">Total</th><th>Now</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="hint">Click a passenger to follow them in the building. Dot = assigned car.</p>
+    </div>
+
+    <div class="tab-body" data-body="summary" hidden>
+      <div id="summary"></div>
+    </div>
   </aside>
 </main>
-
-<section id="passengers" class="panel">
-  <h2>Passengers <span class="muted">(click a row to follow that passenger)</span></h2>
-  <div class="table-wrap">
-    <table id="pass-table" class="compact">
-      <thead><tr>
-        <th>Id</th><th>Trip</th><th>Car</th><th>Requested</th><th>Boarded</th><th>Arrived</th>
-        <th>Wait</th><th>Total</th><th>Ideal</th><th>State at t</th>
-      </tr></thead>
-      <tbody></tbody>
-    </table>
-  </div>
-</section>
 
 <script src="/static/building.js"></script>
 <script src="/static/app.js"></script>
