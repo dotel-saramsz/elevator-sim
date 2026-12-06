@@ -68,9 +68,28 @@ input::placeholder { color: var(--faint); }
 select { appearance: none; padding-right: 28px; cursor: pointer;
   background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'><path d='M3 4.5l3 3 3-3' fill='none' stroke='%238d97ad' stroke-width='1.5'/></svg>");
   background-repeat: no-repeat; background-position: right 9px center; background-size: 12px; }
-.random { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 12px; align-items: end; }
-.random .btn { grid-column: 1 / -1; }
-.editor { margin-top: 12px; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; background: #0b1120; }
+.random { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 6px; align-items: end; }
+.hint.tight { margin: 8px 0 10px; font-size: 11.5px; }
+.btn.full { width: 100%; }
+.or { display: flex; align-items: center; gap: 10px; margin: 14px 0 12px; color: var(--faint); font-size: 11px;
+      letter-spacing: .09em; text-transform: uppercase; }
+.or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.reqs { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.reqs-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.reqs-source { font-size: 12px; color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+.reqs-source b { color: var(--text); font-weight: 600; }
+.btn.link { border: 0; background: none; padding: 0; color: var(--accent); font-size: 12px; cursor: pointer; white-space: nowrap; }
+.btn.link:hover { text-decoration: underline; }
+.reqs-notes { list-style: none; margin: 0 0 10px; padding: 8px 10px; border-left: 2px solid var(--line-strong);
+              background: rgba(11, 17, 32, .6); border-radius: 0 6px 6px 0; color: var(--muted); font-size: 11.5px; line-height: 1.45; }
+.reqs-notes:empty { display: none; }
+.reqs-notes li + li { margin-top: 4px; }
+.reqs .error:empty { display: none; }
+.reqs-table { max-height: 260px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
+.reqs-table td { font-family: var(--mono); }
+.reqs-table td:nth-child(2) { max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
+.reqs-table .arrow { color: var(--faint); }
+.editor { border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; background: #0b1120; }
 .editor-head { display: flex; justify-content: space-between; padding: 6px 10px; font-size: 11px; color: var(--faint);
                border-bottom: 1px solid var(--line); font-family: var(--mono); }
 .editor textarea { border: 0; border-radius: 0; font-family: var(--mono); font-size: 12px; line-height: 1.55; resize: vertical;
@@ -113,11 +132,17 @@ select { appearance: none; padding-right: 28px; cursor: pointer;
 .b-rail { stroke: rgba(148, 163, 184, .07); stroke-width: 1; }
 .b-car-name { fill: var(--muted); font: 600 11px Inter, ui-sans-serif, sans-serif; text-anchor: middle; }
 .b-more { fill: var(--faint); font: 500 10px var(--mono); text-anchor: end; dominant-baseline: central; }
-.b-flash { opacity: 0; animation: flash 900ms ease-out; }
-@keyframes flash { 0% { opacity: .55; } 100% { opacity: 0; } }
 .b-wait { cursor: pointer; transition: opacity .2s; }
+.b-dest { fill: #c9d2e6; font-family: var(--mono); font-weight: 600; text-anchor: end; dominant-baseline: central; }
 .b-wait:hover { opacity: .75; }
 .b-sel { fill: none; stroke: #fff; stroke-width: 1.5; }
+.b-people { pointer-events: none; }
+.b-person circle { fill: #f1f5ff; }
+.b-person path { fill: none; stroke: #f1f5ff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.b-person circle, .b-person path { filter: drop-shadow(0 0 1.5px rgba(5, 8, 18, .9)); }
+.b-person-n { fill: #f1f5ff; font-family: var(--mono); font-weight: 700; dominant-baseline: central;
+               paint-order: stroke; stroke: rgba(5, 8, 18, .85); stroke-width: 3px; stroke-linejoin: round; }
+.b-glow { opacity: 0; }
 
 .car { transition: transform var(--tick-ms) cubic-bezier(.45, .05, .55, .95); }
 .no-anim .car, .no-anim .door { transition: none !important; }

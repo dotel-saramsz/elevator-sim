@@ -42,3 +42,14 @@ def test_random_is_seeded(client):
     a = client.post("/api/random", json={"n": 5, "floors": 8, "seed": 3}).json()["text"]
     b = client.post("/api/random", json={"n": 5, "floors": 8, "seed": 3}).json()["text"]
     assert a == b and a.startswith("time,id,source,dest")
+
+
+def test_parse_returns_rows_and_notes_for_the_table(client):
+    text = "# Run with --floors 10.\ntime,id,source,dest\n0,P,1,9\n2,Q,4,7\n"
+    data = client.post("/api/parse", json={"text": text}).json()
+    assert data["notes"] == ["Run with --floors 10."]
+    assert data["rows"] == [{"time": 0, "id": "P", "source": 1, "dest": 9},
+                            {"time": 2, "id": "Q", "source": 4, "dest": 7}]
+    assert data["max_floor"] == 9
+    res = client.post("/api/parse", json={"text": "0,P,1\n"})
+    assert res.status_code == 400 and "expected 4 fields" in res.json()["detail"]

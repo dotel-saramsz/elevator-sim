@@ -13,11 +13,12 @@ function el(tag, attrs = {}, parent = null) {
   return node;
 }
 
-// Passenger state at the end of tick t, derived from their timestamps (the trace doesn't store it per tick).
+// Passenger state at instant t (the start of tick t, when positions.csv row t is taken), from their timestamps.
+// Someone who boards or gets off during tick t is still waiting / riding at instant t.
 function passengerState(p, t) {
   if (p.request_time > t) return "NOT-YET";
-  if (p.board_time === null || p.board_time > t) return "WAITING";
-  if (p.get_off_time === null || p.get_off_time > t) return "RIDING";
+  if (p.board_time === null || p.board_time >= t) return "WAITING";
+  if (p.get_off_time === null || p.get_off_time >= t) return "RIDING";
   return "DONE";
 }
 
@@ -78,6 +79,7 @@ class BuildingView {
     this.markLayer = el("g", {}, this.svg);
     this.waitLayer = el("g", {}, this.svg);
     this.carLayer = el("g", {}, this.svg);
+    this.peopleLayer = el("g", { class: "b-people" }, this.svg);    // boarding / getting-off figures, above the cars
 
     // Car shell: a cabin with two door panels that slide apart when the car stops.
     const pad = 3, w = this.shaftW - 2 * pad, h = this.floorH - 2 * pad;
@@ -99,12 +101,18 @@ class BuildingView {
   floorY(f) { return this.top + (this.nFloors - f) * this.floorH; }
   shaftX(c) { return this.shaftX0 + c * (this.shaftW + this.shaftGap); }
 
+  // The building at instant t: the START of tick t, before its action. Cars are at their positions.csv floor.
+  // playTick() then animates tick t's action on top of this.
   draw(idx, selectedId) {
     const frame = this.trace.ticks[idx];
     const t = frame.t;
     const half = this.floorH / 2;
+    (this.timers || []).forEach(clearTimeout);
+    this.timers = [];
+    this.flashLayer.innerHTML = "";
+    this.peopleLayer.innerHTML = "";
 
-    // Who is riding / waiting at the end of tick t.
+    // Who is riding / waiting at instant t.
     const ridersByCar = Array.from({ length: this.nCars }, () => []);
     const pickupsByCar = Array.from({ length: this.nCars }, () => new Set());
     const waitingByFloor = new Map();
@@ -118,16 +126,6 @@ class BuildingView {
         if (!waitingByFloor.has(p.source)) waitingByFloor.set(p.source, []);
         waitingByFloor.get(p.source).push(p);
       }
-    }
-
-    // A brief glow on the floors where someone boarded or got off this tick.
-    this.flashLayer.innerHTML = "";
-    const flashed = new Set(frame.events.filter(e => e.kind === "BOARD" || e.kind === "GET_OFF")
-                                        .map(e => `${e.car_id}:${e.floor}`));
-    for (const key of flashed) {
-      const [c, f] = key.split(":").map(Number);
-      el("rect", { class: "b-flash", x: this.shaftX(c) - 3, y: this.floorY(f) + 1, width: this.shaftW + 6,
-                   height: this.floorH - 2, rx: 6, fill: carColor(c) }, this.flashLayer);
     }
 
     // Planned stops inside each shaft: a solid tick for a rider's drop-off, a hollow dot for a pickup.
@@ -151,9 +149,13 @@ class BuildingView {
                    "stroke-linecap": "round", "stroke-linejoin": "round" }, this.markLayer);
     }
 
-    // Waiting passengers: triangles queued against the shafts (oldest nearest), colored by car, pointing their way.
+    // Waiting passengers: "9▲" = destination floor + a triangle pointing their way, colored by the assigned car.
+    // Queued against the shafts, oldest nearest.
     this.waitLayer.innerHTML = "";
-    const step = Math.min(12, Math.max(9, this.floorH * 0.5)), size = Math.min(5, half - 2.5);
+    const size = Math.min(5, half - 2.5);
+    const font = Math.min(10.5, Math.max(8, this.floorH * 0.42));
+    const labelW = String(this.nFloors).length * font * 0.62;          // monospace digits
+    const step = labelW + size * 2 + 9;
     const right = this.shaftX0 - 10;
     const maxShown = Math.max(1, Math.floor((this.waitW - 26) / step));
     for (const [floor, list] of waitingByFloor) {
@@ -164,33 +166,124 @@ class BuildingView {
         const up = p.dest > p.source;
         const d = up ? `M${cx},${cy - size} L${cx + size},${cy + size * 0.8} L${cx - size},${cy + size * 0.8} Z`
                      : `M${cx},${cy + size} L${cx + size},${cy - size * 0.8} L${cx - size},${cy - size * 0.8} Z`;
-        const tri = el("path", { class: "b-wait", d, fill: carColor(p.car_id), "data-pid": p.id }, this.waitLayer);
-        el("title", {}, tri).textContent =
+        const g = el("g", { class: "b-wait", "data-pid": p.id }, this.waitLayer);
+        el("title", {}, g).textContent =
           `${p.id}: ${p.source}→${p.dest} on ${p.car}, waiting since t=${p.request_time}`;
-        if (p.id === selectedId) el("circle", { class: "b-sel", cx, cy, r: size + 4 }, this.waitLayer);
+        el("text", { class: "b-dest", x: cx - size - 2, y: cy, "font-size": font }, g).textContent = p.dest;
+        el("path", { d, fill: carColor(p.car_id) }, g);
+        if (p.id === selectedId) {
+          el("rect", { class: "b-sel", x: cx - size - 4 - labelW, y: cy - size - 4,
+                       width: labelW + size * 2 + 8, height: size * 2 + 8, rx: 4 }, this.waitLayer);
+        }
       });
       if (list.length > maxShown) {
-        el("text", { class: "b-more", x: right - maxShown * step - 2, y: cy }, this.waitLayer)
+        el("text", { class: "b-more", x: right - maxShown * step + size, y: cy }, this.waitLayer)
           .textContent = `+${list.length - maxShown}`;
       }
     }
 
-    // Cars, at their floor at the START of tick t (the positions.csv value).
-    const roomy = this.floorH >= 22 && this.shaftW >= 46;
+    // Cars at their floor at the start of tick t (the positions.csv value), with the load they started the tick with.
+    // Doors show open when this tick is a STOP.
     frame.cars.forEach((cf, c) => {
       const car = this.cars[c];
       car.g.style.transform = `translate(${this.shaftX(c)}px, ${this.floorY(cf.floor)}px)`;
       car.g.classList.toggle("open", cf.action === "STOP");
-      car.g.classList.toggle("idle", cf.action === "IDLE" && cf.load === 0);
+      car.g.classList.toggle("idle", cf.action === "IDLE" && cf.start_load === 0);
       car.g.classList.toggle("selected", ridersByCar[c].some(p => p.id === selectedId));
-      const arrow = cf.direction === "UP" ? "▲" : cf.direction === "DOWN" ? "▼" : "";
-      car.label.textContent = roomy ? `${arrow} ${cf.load}/${this.capacity}`.trim() : `${arrow}${cf.load}`;
-      car.label.style.fontSize = this.floorH < 20 ? "9px" : "";
-      car.title.textContent = `E${c + 1} at floor ${cf.floor}: ${cf.action} ${cf.direction}, ` +
-        `${cf.load}/${this.capacity}\nriders: ${ridersByCar[c].map(p => `${p.id} (→${p.dest})`).join(", ") || "none"}`;
+      this.setLoad(c, cf, cf.start_load);
+      car.title.textContent = `E${c + 1} at floor ${cf.floor}, this tick: ${cf.action} ${cf.direction}, ` +
+        `${cf.start_load}/${this.capacity}\nriders: ${ridersByCar[c].map(p => `${p.id} (→${p.dest})`).join(", ") || "none"}`;
     });
   }
+
+  setLoad(c, cf, load) {
+    const roomy = this.floorH >= 22 && this.shaftW >= 46;
+    const arrow = cf.direction === "UP" ? "▲" : cf.direction === "DOWN" ? "▼" : "";
+    const label = this.cars[c].label;
+    label.textContent = roomy ? `${arrow} ${load}/${this.capacity}`.trim() : `${arrow}${load}`;
+    label.style.fontSize = this.floorH < 20 ? "9px" : "";
+  }
+
+  // Animate tick t's own action, starting from draw(idx), and return how long the tick lasts on screen (ms).
+  // Stopped cars hold still while their people go one at a time, each labelled with their id: first everyone getting
+  // off (out through the roof), then everyone boarding (in from below), with a short gap between people. The whole tick
+  // lasts as long as its longest stop needs (at least moveMs), and every moving car slides across that same duration,
+  // so all cars arrive at the end of the tick together and the next tick never starts while someone is still walking.
+  // Ends exactly where draw(idx + 1) starts, so the player can switch to t+1 without a jump.
+  playTick(idx, moveMs) {
+    const frame = this.trace.ticks[idx];
+    const figures = moveMs >= 100;                                   // 16x and up: fast-forward, no figures
+
+    // Who goes through which car's doors, in order: get-offs first, then boarders (each in event order).
+    const queues = new Map();                                        // car_id -> { floor, people: [{ kind, id }] }
+    for (const kind of ["GET_OFF", "BOARD"]) {
+      for (const e of frame.events) {
+        if (e.kind !== kind) continue;
+        if (!queues.has(e.car_id)) queues.set(e.car_id, { floor: e.floor, people: [] });
+        queues.get(e.car_id).people.push({ kind, id: e.passenger_id });
+      }
+    }
+    const personMs = Math.max(600, Math.min(950, 550 + moveMs * 0.4));   // one person through the doors
+    const gapMs = 180, leadMs = 200;                                      // between people; doors open before the first
+    const most = Math.max(0, ...[...queues.values()].map(q => q.people.length));
+    const tickMs = figures && most ? Math.max(moveMs, leadMs + most * (personMs + gapMs)) : moveMs;
+
+    // Cars: everyone moves over the full tick.
+    this.svg.style.setProperty("--tick-ms", `${Math.round(tickMs)}ms`);
+    this.cars.forEach(car => getComputedStyle(car.g).transform);     // commit the start position before moving
+    this.svg.classList.remove("no-anim");
+    frame.cars.forEach((cf, c) => {
+      this.cars[c].g.style.transform = `translate(${this.shaftX(c)}px, ${this.floorY(cf.end_floor)}px)`;
+    });
+    if (!figures) return tickMs;
+
+    const fig = Math.max(10, Math.min(20, this.floorH * 0.75));     // figure height
+    const travel = Math.max(fig + 4, this.floorH * 0.9);            // how far each one walks
+    for (const [c, q] of queues) {
+      const cf = frame.cars[c];
+      const x = this.shaftX(c) + this.shaftW / 2;
+      const cy = this.floorY(q.floor) + this.floorH / 2;             // car centre
+      const glow = el("rect", { class: "b-glow", x: this.shaftX(c) - 3, y: this.floorY(q.floor) + 1,
+                                width: this.shaftW + 6, height: this.floorH - 2, rx: 6, fill: carColor(c) }, this.flashLayer);
+      glow.animate([{ opacity: 0 }, { opacity: 0.35, offset: 0.1 }, { opacity: 0.35, offset: 0.85 }, { opacity: 0 }],
+                   { duration: tickMs, fill: "both" });
+      let load = cf.start_load;
+      q.people.forEach((person, i) => {
+        const delay = leadMs + i * (personMs + gapMs);
+        const off = person.kind === "GET_OFF";
+        this.walk(x, off ? cy : cy + travel, off ? cy - travel : cy, person.id, personMs, delay, fig);
+        if (!off) {                                                  // their triangle leaves the queue as they walk in
+          this.waitLayer.querySelector(`[data-pid="${CSS.escape(person.id)}"]`)
+            ?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, delay, fill: "forwards" });
+        }
+        load += off ? -1 : 1;
+        const shown = load;                                          // count them through the doors one by one
+        this.timers.push(setTimeout(() => this.setLoad(c, cf, shown), delay + personMs * 0.55));
+      });
+    }
+    return tickMs;
+  }
 }
+
+// One stick figure walking from fromY to toY (car centre to above the roof, or from below into the car), with the
+// passenger's id beside it.
+BuildingView.prototype.walk = function (x, fromY, toY, name, dur, delay, h) {
+  const g = el("g", { class: "b-person" }, this.peopleLayer);
+  const head = h * 0.18, top = -h / 2, neck = top + head * 2, hip = top + h * 0.62, w = h * 0.32;
+  el("circle", { cx: 0, cy: top + head, r: head }, g);
+  el("path", { d: `M0,${neck} L0,${hip} M${-w},${neck + h * 0.14} L0,${neck + h * 0.05} L${w},${neck + h * 0.14}` +
+                  ` M${-w * 0.8},${h / 2} L0,${hip} L${w * 0.8},${h / 2}` }, g);
+  const label = String(name).length > 10 ? String(name).slice(0, 9) + "…" : String(name);
+  el("text", { class: "b-person-n", x: w + 4, y: 0, "font-size": Math.max(9, Math.min(12, h * 0.6)) }, g)
+    .textContent = label;
+  g.style.opacity = 0;
+  g.animate([
+    { transform: `translate(${x}px, ${fromY}px)`, opacity: 0 },
+    { opacity: 1, offset: 0.15 },
+    { opacity: 1, offset: 0.8 },
+    { transform: `translate(${x}px, ${toY}px)`, opacity: 0 },
+  ], { duration: dur, delay, easing: "ease-in-out", fill: "both" });
+};
 
 window.BuildingView = BuildingView;
 window.carColor = carColor;

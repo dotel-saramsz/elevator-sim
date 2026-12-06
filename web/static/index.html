@@ -44,18 +44,39 @@
 
       <section>
         <h2>Requests</h2>
-        <label class="field wide"><span>Sample</span>
+        <label class="field wide"><span>Load a sample file</span>
           <select id="scenario"><option value="">Choose a sample…</option></select>
         </label>
+
+        <div class="or" aria-hidden="true"><span>or</span></div>
+
+        <div class="field wide"><span>Generate random requests</span></div>
         <div class="random">
           <label class="field"><span>Passengers</span><input id="rand-n" type="number" min="1" value="30"></label>
-          <label class="field"><span>Over ticks</span><input id="rand-horizon" type="number" min="0" value="60"></label>
+          <label class="field"><span>Duration</span><input id="rand-horizon" type="number" min="0" value="60"></label>
           <label class="field"><span>Seed</span><input id="rand-seed" type="number" value="1"></label>
-          <button id="random" class="btn ghost" type="button" title="Random requests over the current number of floors">Generate</button>
         </div>
-        <div class="editor">
-          <div class="editor-head"><span>time, id, source, dest</span><span id="req-count"></span></div>
-          <textarea id="requests" spellcheck="false" rows="10"></textarea>
+        <p class="hint tight">Requests arrive at random ticks within the duration, between random floors of the building.
+          Shorter duration = busier building. Same seed = same requests.</p>
+        <button id="random" class="btn ghost full" type="button">Generate</button>
+
+        <div class="reqs">
+          <div class="reqs-head">
+            <span id="req-source" class="reqs-source"></span>
+            <button id="edit-csv" class="btn link" type="button">Edit CSV</button>
+          </div>
+          <ul id="req-notes" class="reqs-notes"></ul>
+          <p id="req-error" class="error"></p>
+          <div id="req-table-wrap" class="reqs-table">
+            <table id="req-table">
+              <thead><tr><th class="num">Time</th><th>Id</th><th class="num">From</th><th class="num">To</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div id="req-editor" class="editor" hidden>
+            <div class="editor-head"><span>time, id, source, dest</span><span># = comment</span></div>
+            <textarea id="requests" spellcheck="false" rows="10"></textarea>
+          </div>
         </div>
       </section>
     </div>
@@ -69,7 +90,7 @@
   <section class="panel stage">
     <div class="stage-head">
       <div class="legend">
-        <span><i class="lg-wait"></i>waiting · color = assigned car</span>
+        <span><i class="lg-wait"></i>waiting · color = assigned car · number = destination</span>
         <span><i class="lg-drop"></i>planned drop-off</span>
         <span><i class="lg-pick"></i>planned pickup</span>
         <span><i class="lg-open"></i>doors open</span>

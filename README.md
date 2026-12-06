@@ -26,7 +26,8 @@ uv sync --extra web
 uv run --extra web python -m web          # then open http://127.0.0.1:8000
 ```
 
-Set the building and algorithm, paste or generate requests, and press **Run simulation**. The server runs the same
+Set the building and algorithm, then load a sample file or generate random requests (they show as a table; **Edit CSV**
+to paste your own), and press **Run simulation**. The server runs the same
 engine as the CLI, writes the same run folder under `runs/`, and prints the summary to the console. The page then plays
 the run back: play / pause, step forward and back (← →), scrub, change speed. Click a passenger to follow them.
 

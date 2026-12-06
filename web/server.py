@@ -33,6 +33,15 @@ app = FastAPI(title="Elevator Sim")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
+@app.middleware("http")
+async def no_stale_frontend(request, call_next):
+    """Make the browser revalidate the page and its JS/CSS every load, so an edited file is never served stale."""
+    response = await call_next(request)
+    if request.url.path == "/" or request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 class ConfigIn(BaseModel):
     n_floors: int | None = Field(default=None, description="blank = highest floor in the requests")
     n_cars: int = 3
@@ -46,6 +55,10 @@ class SimulateIn(BaseModel):
     capacity_check: str = DEFAULTS["capacity_check"]
     controller: str = DEFAULTS["controller"]
     requests: str                                # CSV text: time,id,source,dest
+
+
+class ParseIn(BaseModel):
+    text: str
 
 
 class RandomIn(BaseModel):
@@ -74,6 +87,21 @@ def get_scenarios() -> list[dict]:
 @app.post("/api/random")
 def post_random(body: RandomIn) -> dict:
     return {"text": to_csv(random_requests(body.n, body.floors, body.horizon, body.seed))}
+
+
+@app.post("/api/parse")
+def post_parse(body: ParseIn) -> dict:
+    """Parse request CSV with the same parser the simulation uses, so the UI can show it as a table."""
+    try:
+        reqs = parse_requests(body.text)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from None
+    notes = [ln.strip().lstrip("#").strip() for ln in body.text.splitlines() if ln.strip().startswith("#")]
+    return {
+        "notes": notes,
+        "rows": [{"time": r.time, "id": r.id, "source": r.source, "dest": r.dest} for r in reqs],
+        "max_floor": max_floor(reqs) if reqs else None,
+    }
 
 
 @app.post("/api/simulate")

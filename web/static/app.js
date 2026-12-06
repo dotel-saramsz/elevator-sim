@@ -33,17 +33,10 @@ async function init() {
     o.textContent = s.name.replace(/_/g, " ");
     $("scenario").appendChild(o);
   }
-  $("scenario").addEventListener("change", (e) => {
-    if (!e.target.value) return;
-    $("requests").value = e.target.value;
-    $("floors").value = "";              // let the server use the highest floor in the file
-    e.target.selectedIndex = 0;
-    updateReqCount();
-  });
-
+  $("scenario").addEventListener("change", loadSample);
   $("random").addEventListener("click", loadRandom);
+  $("edit-csv").addEventListener("click", toggleEditor);
   $("run").addEventListener("click", runSimulation);
-  $("requests").addEventListener("input", updateReqCount);
 
   $("floors").value = 10;
   await loadRandom();
@@ -66,21 +59,76 @@ function fillSelect(select, items, selected, descEl) {
   }
 }
 
-function updateReqCount() {
-  const n = $("requests").value.split("\n")
-    .filter(l => l.trim() && !l.trim().startsWith("#") && !/^\s*time\b/i.test(l)).length;
-  $("req-count").textContent = `${n} request${n === 1 ? "" : "s"}`;
+// ---------- requests: one CSV text (what gets sent), shown as a table ----------
+// The textarea holds the CSV that /api/simulate receives. A sample or Generate replaces it; the table is a read-only
+// view of it, parsed by the server's own parser (/api/parse), so what you see is exactly what will be simulated.
+
+const reqState = { source: "", editing: false };
+
+// Sample comments say how to run them ("Run with --floors 10"); apply those so the expected numbers hold.
+const NOTE_FLAGS = { floors: "floors", cars: "cars", capacity: "capacity", "start-floor": "start-floor" };
+
+async function loadSample() {
+  const sel = $("scenario");
+  if (!sel.value) return;
+  $("requests").value = sel.value;
+  $("floors").value = "";                       // default: the highest floor in the file
+  const applied = [];
+  for (const [, flag, v] of sel.value.matchAll(/--([a-z-]+)\s+(\d+)/g)) {
+    if (NOTE_FLAGS[flag]) { $(NOTE_FLAGS[flag]).value = v; applied.push(`${flag} ${v}`); }
+  }
+  const name = sel.selectedOptions[0].textContent;
+  reqState.source = `Sample <b>${escapeHtml(name)}</b>` + (applied.length ? ` · set ${applied.join(", ")}` : "");
+  await showRequests();
 }
 
 async function loadRandom() {
   const floors = parseInt($("floors").value, 10) || 10;
-  const body = { n: num("rand-n", 30), floors, horizon: num("rand-horizon", 60), seed: num("rand-seed", 0) };
+  const n = num("rand-n", 30), horizon = num("rand-horizon", 60), seed = num("rand-seed", 0);
   const res = await fetch("/api/random", { method: "POST", headers: { "Content-Type": "application/json" },
-                                           body: JSON.stringify(body) });
+                                           body: JSON.stringify({ n, floors, horizon, seed }) });
   const data = await res.json();
   if (!res.ok) return showError(formatError(data.detail));
   $("requests").value = data.text;
-  updateReqCount();
+  $("scenario").selectedIndex = 0;
+  reqState.source = `Random · <b>${n}</b> over <b>${horizon}</b> ticks, ${floors} floors, seed ${seed}`;
+  await showRequests();
+}
+
+function toggleEditor() {
+  reqState.editing = !reqState.editing;
+  if (!reqState.editing) {                       // leaving the editor: the text is now the user's own
+    $("scenario").selectedIndex = 0;
+    reqState.source = "Edited CSV";
+  }
+  showRequests();
+}
+
+async function showRequests() {
+  const editing = reqState.editing;
+  $("req-editor").hidden = !editing;
+  $("req-table-wrap").hidden = editing;
+  $("edit-csv").textContent = editing ? "Done" : "Edit CSV";
+  $("req-error").textContent = "";
+  if (editing) { $("requests").focus(); return; }
+
+  const res = await fetch("/api/parse", { method: "POST", headers: { "Content-Type": "application/json" },
+                                          body: JSON.stringify({ text: $("requests").value }) });
+  const data = await res.json();
+  const body = $("req-table").querySelector("tbody");
+  if (!res.ok) {
+    body.innerHTML = "";
+    $("req-notes").innerHTML = "";
+    $("req-error").textContent = formatError(data.detail);
+    $("req-source").innerHTML = reqState.source;
+    return;
+  }
+  const n = data.rows.length;
+  $("req-source").innerHTML = `${reqState.source} · ${n} request${n === 1 ? "" : "s"}`;
+  $("req-notes").innerHTML = data.notes.map(t => `<li>${escapeHtml(t)}</li>`).join("");
+  body.innerHTML = data.rows.map(r =>
+    `<tr><td class="num">${r.time}</td><td title="${escapeHtml(r.id)}">${escapeHtml(r.id)}</td>` +
+    `<td class="num">${r.source}</td><td class="num">${r.dest}</td></tr>`).join("");
 }
 
 function num(id, fallback) {
@@ -128,8 +176,33 @@ function showError(msg) { $("error").textContent = msg || ""; }
 
 // ---------- trace ----------
 
+// "Tick t" in the player is the instant t: the start of tick t, exactly row t of positions.csv. Paused on t, cars sit at
+// their positions.csv floor with the load they start the tick with. Playing or stepping animates tick t's own action
+// (the clock still reads t), then switches to t+1. The trace gives start floors and end-of-tick loads; add each car's
+// `end_floor` (next tick's start floor) and `start_load` (previous tick's load), plus an "end" frame for the moment the
+// last tick finishes.
+function prepareTicks(ticks) {
+  ticks.forEach((f, i) => f.cars.forEach((c, k) => {
+    const next = ticks[i + 1], prev = ticks[i - 1];
+    const step = c.action === "MOVE" ? (c.direction === "DOWN" ? -1 : 1) : 0;
+    c.end_floor = next ? next.cars[k].floor : c.floor + step;
+    c.start_load = prev ? prev.cars[k].load : 0;
+  }));
+  const last = ticks[ticks.length - 1];
+  const end = {
+    t: last.t + 1,
+    end: true,
+    cars: last.cars.map(c => ({ ...c, floor: c.end_floor, action: "IDLE", direction: "IDLE",
+                                start_load: c.load, end_floor: c.end_floor })),
+    events: [],
+  };
+  return [...ticks, end];
+}
+
 function loadTrace(trace) {
   pause();
+  cancelStep();
+  trace.ticks = prepareTicks(trace.ticks);
   state.trace = trace;
   state.idx = 0;
   state.selectedId = null;
@@ -166,7 +239,7 @@ function buildSpark(trace) {
     const a = Math.max(0, p.request_time - t0);
     if (a >= n) continue;
     diff[a] += 1;
-    if (p.board_time !== null) diff[Math.min(n, Math.max(0, p.board_time - t0))] -= 1;
+    if (p.board_time !== null) diff[Math.min(n, Math.max(0, p.board_time + 1 - t0))] -= 1;   // waits through instant board_time
   }
   const waiting = [];
   let run = 0;
@@ -186,9 +259,10 @@ function buildSpark(trace) {
 
 // ---------- render one tick ----------
 
-function render(animate) {
+// Draw instant state.idx with no motion. Animation is separate: view.playTick (see play / stepForward).
+function render() {
   if (!state.trace) return;
-  $("building").classList.toggle("no-anim", !animate);
+  $("building").classList.add("no-anim");
   const frame = state.trace.ticks[state.idx];
   $("scrub").value = state.idx;
   $("tick-now").textContent = frame.t;
@@ -204,16 +278,16 @@ function renderCars(frame) {
   const arrow = { UP: "▲ up", DOWN: "▼ down", IDLE: "idle" };
   $("cars-list").innerHTML = frame.cars.map(c => {
     const color = carColor(c.car_id);
-    const pct = Math.min(100, (c.load / cap) * 100);
+    const pct = Math.min(100, (c.start_load / cap) * 100);
     return `
     <div class="car-card">
       <div class="car-tag" style="background:${color}">${c.car}</div>
       <div class="car-meta">
-        <div class="car-line"><span class="floor">floor ${c.floor}</span><span class="dir">${arrow[c.direction] || ""}</span>
+        <div class="car-line"><span class="floor">floor ${c.end_floor === c.floor ? c.floor : `${c.floor} → ${c.end_floor}`}</span><span class="dir">${arrow[c.direction] || ""}</span>
           <span class="badge ${c.action}">${c.action}</span></div>
         <div class="loadbar"><div style="width:${pct}%;background:${color}"></div></div>
       </div>
-      <div class="car-load">${c.load}/${cap}</div>
+      <div class="car-load">${c.start_load}/${cap}</div>
     </div>`;
   }).join("");
 }
@@ -221,7 +295,11 @@ function renderCars(frame) {
 function renderEvents(frame) {
   const ul = $("events");
   const shown = frame.events;
-  if (!shown.length) { ul.innerHTML = `<li class="none">Nothing happened this tick.</li>`; return; }
+  if (!shown.length) {
+    const msg = frame.end ? "End: the last tick has finished." : "Nothing happens this tick.";
+    ul.innerHTML = `<li class="none">${msg}</li>`;
+    return;
+  }
   const verb = { ASSIGN: "assigned to", BOARD: "boarded", GET_OFF: "got off", PASS: "passed by" };
   ul.innerHTML = shown.map(e => `
     <li class="ev-${e.kind}"><span class="ev-kind">${e.kind.replace("_", " ")}</span>
@@ -294,39 +372,59 @@ function selectPassenger(pid) {
 
 // ---------- player ----------
 
-function goTo(idx, animate = false) {
+function goTo(idx) {
   if (!state.trace) return;
   state.idx = Math.max(0, Math.min(state.trace.ticks.length - 1, idx));
-  render(animate);
+  render();
 }
 
+const lastIdx = () => state.trace.ticks.length - 1;
+
+// Play: animate tick t (clock reads t), then show t+1 and animate it, and so on. A move tick lasts 1/speed s; a stop
+// tick lasts until each of its people has walked through the doors. Below 40 ms a tick just jumps.
 function play() {
   if (!state.trace) return;
-  if (state.idx >= state.trace.ticks.length - 1) goTo(0);
+  if (state.idx >= lastIdx()) goTo(0);
   const ms = 1000 / state.speed;
-  document.documentElement.style.setProperty("--tick-ms", `${Math.round(ms * 0.9)}ms`);
-  const animate = ms >= 40;
   $("play").classList.add("playing");
-  state.timer = setInterval(() => {
-    if (state.idx >= state.trace.ticks.length - 1) return pause();
-    goTo(state.idx + 1, animate);
-  }, ms);
+  const next = () => {
+    if (state.idx >= lastIdx()) return pause();
+    const took = ms >= 40 ? view.playTick(state.idx, ms * 0.9) : 0;
+    state.timer = setTimeout(() => { goTo(state.idx + 1); next(); }, Math.max(ms, took + 60));
+  };
+  next();
 }
 
 function pause() {
-  clearInterval(state.timer);
+  clearTimeout(state.timer);
   state.timer = null;
   $("play").classList.remove("playing");
 }
 
-const togglePlay = () => (state.timer ? pause() : play());
-const stepTo = (idx, animate) => { pause(); goTo(idx, animate); };
+// One step forward: play this tick's action (as long as it needs), then land on the next tick.
+// A second press finishes the first at once.
+const STEP_MS = 700;
+function stepForward() {
+  if (!state.trace) return;
+  pause();
+  if (state.stepTimer) { clearTimeout(state.stepTimer); state.stepTimer = null; goTo(state.idx + 1); }
+  if (state.idx >= lastIdx()) return;
+  const took = view.playTick(state.idx, STEP_MS);
+  state.stepTimer = setTimeout(() => { state.stepTimer = null; goTo(state.idx + 1); }, Math.max(STEP_MS, took + 80));
+}
+
+function cancelStep() {
+  if (state.stepTimer) { clearTimeout(state.stepTimer); state.stepTimer = null; }
+}
+
+const togglePlay = () => { cancelStep(); state.timer ? (pause(), render()) : play(); };
+const stepTo = (idx) => { cancelStep(); pause(); goTo(idx); };
 
 $("play").addEventListener("click", togglePlay);
 $("first").addEventListener("click", () => stepTo(0));
 $("last").addEventListener("click", () => stepTo(Infinity));
 $("back").addEventListener("click", () => stepTo(state.idx - 1));
-$("fwd").addEventListener("click", () => stepTo(state.idx + 1, true));
+$("fwd").addEventListener("click", stepForward);
 $("scrub").addEventListener("input", (e) => stepTo(parseInt(e.target.value, 10)));
 
 $("speed").addEventListener("click", (e) => {
@@ -334,7 +432,7 @@ $("speed").addEventListener("click", (e) => {
   if (!b) return;
   state.speed = parseFloat(b.dataset.speed);
   for (const x of $("speed").children) x.classList.toggle("on", x === b);
-  if (state.timer) { pause(); play(); }
+  if (state.timer) { pause(); render(); play(); }      // restart the current tick at the new speed
 });
 
 // tabs
@@ -362,7 +460,7 @@ $("pass-table").addEventListener("click", (e) => {
   if (tr) selectPassenger(tr.dataset.pid);
 });
 $("building").addEventListener("click", (e) => {
-  const pid = e.target.dataset?.pid;
+  const pid = e.target.closest?.("[data-pid]")?.dataset.pid;
   if (!pid) return;
   state.selectedId = pid;
   render(false);
@@ -372,7 +470,7 @@ $("building").addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
   if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
   if (e.key === " ") { e.preventDefault(); togglePlay(); }
-  else if (e.key === "ArrowRight") stepTo(state.idx + 1, true);
+  else if (e.key === "ArrowRight") stepForward();
   else if (e.key === "ArrowLeft") stepTo(state.idx - 1);
   else if (e.key === "Home") stepTo(0);
   else if (e.key === "End") stepTo(Infinity);
