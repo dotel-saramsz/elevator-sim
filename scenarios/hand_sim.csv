@@ -1,0 +1,5 @@
+# The hand simulation from NOTES.md: 1 car, 6 floors. B waits 9 ticks because the car is heading up when it passes.
+time,id,source,dest
+0,A,1,5
+1,B,3,1
+2,C,2,4

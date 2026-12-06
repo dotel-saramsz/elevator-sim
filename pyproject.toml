@@ -1,0 +1,15 @@
+[project]
+name = "elevator-sim"
+version = "0.1.0"
+description = "Discrete-time Destination Dispatch elevator simulation"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+web = ["fastapi>=0.110", "uvicorn>=0.29"]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
