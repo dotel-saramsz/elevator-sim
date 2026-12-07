@@ -27,6 +27,9 @@ class Assignment:
 class Dispatcher(ABC):
     name: ClassVar[str]
     description: ClassVar[str] = ""
+    # True if the constructor takes a `fairness` weight (only least overall time does). The factory, CLI and web app
+    # read it to offer the knob only where it means something.
+    has_fairness: ClassVar[bool] = False
 
     def __init__(self, capacity: CapacityPolicy):
         self.capacity = capacity

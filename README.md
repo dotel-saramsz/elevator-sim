@@ -13,7 +13,8 @@ uv sync
 uv run python -m elevator_sim run scenarios/spec_example.csv
 ```
 
-Options: `--floors`, `--cars`, `--capacity`, `--start-floor`, `--out`, `-v` (print every event live).
+Options: `--floors`, `--cars`, `--capacity`, `--start-floor`, `--out`, `-v` (print every event live),
+`--fairness W` (least_overall_time only: each passenger costs T + W·T², T = request to getting off; default 0).
 Each run writes a folder `runs/<scenario>_<dispatcher>[_C|_N]_e<cars>_c<capacity>/` (e.g. `hand_sim_round_robin_C_e1_c8`;
 `_C` = conservative capacity check, `_N` = none, no tag = projected) with `positions.csv` (the required position log), `car_states.csv`,
 `passenger_events.log`, `passengers.csv` (one row per passenger: asked / boarded / got off / wait / total), `summary.txt` / `summary.json` and `trace.json`.

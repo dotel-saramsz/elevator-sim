@@ -66,3 +66,14 @@ def test_run_folder_names_follow_the_request_source(client, tmp_path):
     assert re.fullmatch(r"rnd\d{4}_round_robin_e2_c4", names[1])
     assert re.fullmatch(r"custom\d{4}_round_robin_e2_c4", names[2])
     assert names[1][3:7] == names[2][6:10]            # same requests, same 4 digits
+
+
+def test_simulate_with_fairness_names_the_run(client):
+    body = {"requests": "time,id,source,dest\n0,a,1,9\n1,b,3,1\n", "config": {"n_cars": 2},
+            "dispatcher": "least_overall_time", "fairness": 0.05, "source": "sample", "scenario": "fair_check"}
+    r = client.post("/api/simulate", json=body)
+    assert r.status_code == 200
+    assert r.json()["run_dir"].endswith("fair_check_least_overall_time_w0.05_e2_c8")
+    assert r.json()["summary"]["run"]["fairness"] == 0.05
+    bad = client.post("/api/simulate", json={**body, "dispatcher": "nearest_car"})
+    assert bad.status_code == 400

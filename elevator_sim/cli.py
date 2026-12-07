@@ -33,6 +33,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--dispatcher", choices=list(DISPATCHERS), default=DEFAULTS["dispatcher"])
     r.add_argument("--capacity-check", choices=list(CAPACITY_CHECKS), default=DEFAULTS["capacity_check"])
     r.add_argument("--controller", choices=list(CONTROLLERS), default=DEFAULTS["controller"])
+    r.add_argument("--fairness", type=float, default=0.0, metavar="W",
+                   help="least_overall_time only: each passenger costs T + W*T^2 (default 0)")
     r.add_argument("--out", default="runs", help="folder for run outputs (default runs/)")
     r.add_argument("-v", "--verbose", action="store_true", help="print every event as it happens")
 
@@ -61,7 +63,8 @@ def main(argv: list[str] | None = None) -> int:
             max_ticks=args.max_ticks,
         )
         result = run(cfg, reqs, args.dispatcher, args.capacity_check, args.controller,
-                     out_root=args.out, verbose=args.verbose, scenario=Path(args.requests).stem)
+                     out_root=args.out, verbose=args.verbose, scenario=Path(args.requests).stem,
+                     fairness=args.fairness)
     except (OSError, ValueError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2

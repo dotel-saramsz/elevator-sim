@@ -22,11 +22,13 @@ from .metrics import Summary, format_summary
 from .model import Passenger, car_name
 
 
-def run_name(scenario: str, dispatcher: str, check_tag: str, n_cars: int, capacity: int) -> str:
-    """<scenario>_<dispatcher>[_<check tag>]_e<cars>_c<capacity>, e.g. hand_sim_round_robin_C_e1_c8.
-    The tag is the capacity check's (C = conservative, N = none, nothing for the precise projected check)."""
+def run_name(scenario: str, dispatcher: str, check_tag: str, n_cars: int, capacity: int, fairness: float = 0.0) -> str:
+    """<scenario>_<dispatcher>[_w<fairness>][_<check tag>]_e<cars>_c<capacity>, e.g. hand_sim_round_robin_C_e1_c8 or
+    busy_least_overall_time_w0.05_e3_c8. The tag is the capacity check's (C = conservative, N = none, nothing for the
+    precise projected check); the fairness weight appears only when it isn't 0."""
     safe = re.sub(r"[^A-Za-z0-9_-]+", "_", scenario).strip("_") or "scenario"
-    algo = f"{dispatcher}_{check_tag}" if check_tag else dispatcher
+    algo = f"{dispatcher}_w{fairness:g}" if fairness else dispatcher
+    algo = f"{algo}_{check_tag}" if check_tag else algo
     return f"{safe}_{algo}_e{n_cars}_c{capacity}"
 
 

@@ -56,6 +56,7 @@ class SimulateIn(BaseModel):
     dispatcher: str = DEFAULTS["dispatcher"]
     capacity_check: str = DEFAULTS["capacity_check"]
     controller: str = DEFAULTS["controller"]
+    fairness: float = Field(default=0.0, ge=0)   # least overall time's w (cost T + w * T^2); 0 for other dispatchers
     requests: str                                # CSV text: time,id,source,dest
     # Where the requests came from, for the run folder's name: a sample keeps its file name, generated requests are
     # rnd<4 digits>, pasted or edited CSV is custom<4 digits> (digits from the requests, so repeats line up).
@@ -128,7 +129,7 @@ def simulate(body: SimulateIn) -> dict:
         else:
             scenario = scenario_id(reqs, "rnd" if body.source == "random" else "custom")
         result = run(cfg, reqs, body.dispatcher, body.capacity_check, body.controller, out_root=RUNS,
-                     scenario=scenario)
+                     scenario=scenario, fairness=body.fairness)
     except (ValueError, SimulationError) as e:
         raise HTTPException(status_code=400, detail=str(e)) from None
 

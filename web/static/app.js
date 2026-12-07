@@ -24,6 +24,12 @@ async function init() {
     fetch("/api/scenarios").then(r => r.json()),
   ]);
   fillSelect($("dispatcher"), opts.dispatchers, opts.defaults.dispatcher, $("dispatcher-desc"));
+  const showFairness = () => {
+    const on = $("dispatcher").selectedOptions[0]?.dataset.fairness === "true";
+    $("fairness-field").hidden = $("fairness-desc").hidden = !on;
+  };
+  $("dispatcher").addEventListener("change", showFairness);
+  showFairness();
   fillSelect($("capacity-check"), opts.capacity_checks, opts.defaults.capacity_check, $("capacity-desc"));
   fillSelect($("controller"), opts.controllers, opts.defaults.controller, null);
 
@@ -50,6 +56,7 @@ function fillSelect(select, items, selected, descEl) {
     o.value = it.name;
     o.textContent = it.name.replace(/_/g, " ");
     o.dataset.desc = it.description;
+    o.dataset.fairness = String(Boolean(it.has_fairness));
     select.appendChild(o);
   }
   select.value = selected;
@@ -162,6 +169,7 @@ async function runSimulation() {
     controller: $("controller").value,
     requests: $("requests").value,
   };
+  if (!$("fairness-field").hidden) body.fairness = Math.max(0, parseFloat($("fairness").value) || 0);
   const unchanged = $("requests").value === reqState.text;
   body.source = unchanged ? reqState.kind : "custom";
   body.scenario = unchanged ? reqState.name : null;
@@ -234,7 +242,7 @@ function renderChips(trace) {
   const r = trace.summary.run, s = trace.summary;
   const chip = (k, v, cls = "") => `<span class="chip ${cls}">${k}<b>${v}</b></span>`;
   $("run-chips").innerHTML = [
-    chip("", pretty(r.dispatcher), "algo"),
+    chip("", pretty(r.dispatcher) + (r.fairness ? ` · w ${r.fairness}` : ""), "algo"),
     chip("check", pretty(r.capacity_check)),
     chip("", `${r.n_floors} floors · ${r.n_cars} car${r.n_cars > 1 ? "s" : ""} · cap ${r.capacity}`),
     chip("delivered", `${s.delivered}/${s.passengers}`),

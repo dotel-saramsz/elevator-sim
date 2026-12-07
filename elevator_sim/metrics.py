@@ -88,10 +88,15 @@ def _observations(s: Summary, done: Sequence[Passenger]) -> list[str]:
     return obs
 
 
+def _fairness(run: dict) -> str:
+    return f" fairness={run['fairness']:g}" if run.get("fairness") else ""
+
+
 def format_summary(s: Summary) -> str:
     r = s.run
     lines = [
-        f"Run: dispatcher={r['dispatcher']} capacity_check={r['capacity_check']} controller={r['controller']} | "
+        f"Run: dispatcher={r['dispatcher']}{_fairness(r)} capacity_check={r['capacity_check']} "
+        f"controller={r['controller']} | "
         f"{r['n_floors']} floors, {r['n_cars']} car{'s' if r['n_cars'] != 1 else ''}, "
         f"capacity {r['capacity']}",
         f"Passengers: {s.delivered}/{s.passengers} delivered   Ticks simulated: {s.ticks}",

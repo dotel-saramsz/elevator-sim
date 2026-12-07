@@ -22,11 +22,19 @@ def build_simulation(
     capacity_check: str = DEFAULTS["capacity_check"],
     controller: str = DEFAULTS["controller"],
     listeners: Iterable[Listener] = (),
+    fairness: float = 0.0,
 ) -> Simulation:
     capacity_cls = _lookup(CAPACITY_CHECKS, capacity_check, "capacity check")
     dispatcher_cls = _lookup(DISPATCHERS, dispatcher, "dispatcher")
     controller_cls = _lookup(CONTROLLERS, controller, "controller")
-    return Simulation(cfg, requests, dispatcher_cls(capacity_cls()), controller_cls(), listeners=listeners)
+    if dispatcher_cls.has_fairness:
+        chosen = dispatcher_cls(capacity_cls(), fairness=fairness)
+    elif fairness:
+        fair = ", ".join(name for name, cls in DISPATCHERS.items() if cls.has_fairness)
+        raise ValueError(f"fairness only applies to {fair}, not {dispatcher}")
+    else:
+        chosen = dispatcher_cls(capacity_cls())
+    return Simulation(cfg, requests, chosen, controller_cls(), listeners=listeners)
 
 
 def options() -> dict:
@@ -34,7 +42,7 @@ def options() -> dict:
     def describe(table: dict) -> list[dict]:
         return [{"name": name, "description": cls.description} for name, cls in table.items()]
     return {
-        "dispatchers": describe(DISPATCHERS),
+        "dispatchers": [{**d, "has_fairness": DISPATCHERS[d["name"]].has_fairness} for d in describe(DISPATCHERS)],
         "capacity_checks": describe(CAPACITY_CHECKS),
         "controllers": describe(CONTROLLERS),
         "defaults": DEFAULTS,
