@@ -1,4 +1,4 @@
-"""The only place names ("round_robin", "committed", "look") become objects. CLI and web both build through here."""
+"""The only place names ("round_robin", "conservative", "look") become objects. CLI and web both build through here."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from .model import Request
 from .registry import CAPACITY_CHECKS, CONTROLLERS, DISPATCHERS
 from .simulation import Listener, Simulation
 
-DEFAULTS = {"dispatcher": "round_robin", "capacity_check": "committed", "controller": "look"}
+DEFAULTS = {"dispatcher": "round_robin", "capacity_check": "projected", "controller": "look"}
 
 
 def build_simulation(

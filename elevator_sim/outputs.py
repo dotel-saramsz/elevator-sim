@@ -24,7 +24,7 @@ from .model import Passenger, car_name
 
 def run_name(scenario: str, dispatcher: str, check_tag: str, n_cars: int, capacity: int) -> str:
     """<scenario>_<dispatcher>[_<check tag>]_e<cars>_c<capacity>, e.g. hand_sim_round_robin_C_e1_c8.
-    The tag is the capacity check's (C = committed, N = none, nothing for the precise projected check)."""
+    The tag is the capacity check's (C = conservative, N = none, nothing for the precise projected check)."""
     safe = re.sub(r"[^A-Za-z0-9_-]+", "_", scenario).strip("_") or "scenario"
     algo = f"{dispatcher}_{check_tag}" if check_tag else dispatcher
     return f"{safe}_{algo}_e{n_cars}_c{capacity}"

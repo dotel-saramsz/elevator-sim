@@ -13,7 +13,7 @@ def one_car_sim(reqs: list[Request], **cfg) -> Simulation:
     return build_simulation(SimConfig(n_cars=1, **cfg), reqs, "round_robin", "none")
 
 
-def sim(reqs: list[Request], dispatcher="round_robin", capacity_check="committed", **cfg) -> Simulation:
+def sim(reqs: list[Request], dispatcher="round_robin", capacity_check="conservative", **cfg) -> Simulation:
     return build_simulation(SimConfig(**cfg), reqs, dispatcher, capacity_check)
 
 

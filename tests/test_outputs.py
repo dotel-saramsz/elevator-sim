@@ -67,11 +67,11 @@ def test_run_folder_is_named_scenario_dispatcher_cars_capacity(tmp_path):
     assert main(["run", str(req), "--out", str(out)]) == 0
     assert main(["run", str(req), "--out", str(out), "--cars", "3", "--capacity", "4"]) == 0
     assert main(["run", str(req), "--out", str(out), "--capacity-check", "none"]) == 0
-    (out / "hand_sim_round_robin_C_e1_c8" / "stale.txt").write_text("old")
+    (out / "hand_sim_round_robin_e1_c8" / "stale.txt").write_text("old")
     assert main(["run", str(req), "--out", str(out)]) == 0                  # same name again: overwritten
     assert sorted(p.name for p in out.iterdir()) == [
-        "hand_sim_round_robin_C_e1_c8", "hand_sim_round_robin_C_e3_c4", "hand_sim_round_robin_N_e1_c8"]
-    assert not (out / "hand_sim_round_robin_C_e1_c8" / "stale.txt").exists()
+        "hand_sim_round_robin_N_e1_c8", "hand_sim_round_robin_e1_c8", "hand_sim_round_robin_e3_c4"]
+    assert not (out / "hand_sim_round_robin_e1_c8" / "stale.txt").exists()
 
 
 def test_run_name_tags_the_capacity_check():

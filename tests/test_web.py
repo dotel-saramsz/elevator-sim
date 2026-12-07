@@ -19,7 +19,7 @@ def client(tmp_path, monkeypatch):
 
 def test_options_and_scenarios(client):
     opts = client.get("/api/options").json()
-    assert opts["defaults"] == {"dispatcher": "round_robin", "capacity_check": "committed", "controller": "look"}
+    assert opts["defaults"] == {"dispatcher": "round_robin", "capacity_check": "projected", "controller": "look"}
     names = [s["name"] for s in client.get("/api/scenarios").json()]
     assert "hand_sim" in names
 
@@ -62,7 +62,7 @@ def test_run_folder_names_follow_the_request_source(client, tmp_path):
     base = {"config": {"n_floors": 6, "n_cars": 2, "capacity": 4}, "requests": text}
     names = [client.post("/api/simulate", json={**base, **extra}).json()["run_dir"].split("/")[-1]
              for extra in ({"source": "sample", "scenario": "hand_sim"}, {"source": "random"}, {})]
-    assert names[0] == "hand_sim_round_robin_C_e2_c4"
-    assert re.fullmatch(r"rnd\d{4}_round_robin_C_e2_c4", names[1])
-    assert re.fullmatch(r"custom\d{4}_round_robin_C_e2_c4", names[2])
+    assert names[0] == "hand_sim_round_robin_e2_c4"
+    assert re.fullmatch(r"rnd\d{4}_round_robin_e2_c4", names[1])
+    assert re.fullmatch(r"custom\d{4}_round_robin_e2_c4", names[2])
     assert names[1][3:7] == names[2][6:10]            # same requests, same 4 digits
