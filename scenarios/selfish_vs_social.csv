@@ -1,0 +1,17 @@
+# Shortest ETA -> shortest ETD -> least overall time (a.k.a. marginal cost), projected check.
+# Run with --floors 10 --cars 2 --capacity 8. Avg total 14.33 -> 12.33 -> 10.67, avg wait 8.67 -> 7.33 -> 5.67.
+# All three give P1 (5 -> 2, going down) to E1 (a tie; lowest id wins).
+# Shortest ETA: at t=1, P2 (9 -> 1) goes to E1: 7 ticks to pickup vs 8 for idle E2. But E1 goes up to 9 first, so P1
+#   waits 15, and P2's ride down has P1's stops (5, 2) in it. P3 also goes to E1. Waits 15, 9, 2, totals 19, 20, 4.
+# Shortest ETD: counts P2's ride too: 18 ticks to get off on E1 vs 17 on E2, so P2 goes to E2. At t=4, P3 (7 -> 8)
+#   goes to E1: P3 gets off after 4 ticks on E1 vs 5 on E2. But E1 is about to take P1 down: going up for P3 first
+#   delays P1 by 8 ticks. Waits 12, 8, 2, totals 16, 17, 4.
+# Least overall time: scores P3 as its own time + the delay to others: E1 = 4 + 8 (P1) = 12; E2 = 5 + 2 (P2: E2 is
+#   already heading up to 9, so 7 and 8 are on its way and cost P2 just the 2 stops) = 7. P3 goes to E2; P1 boards at
+#   once. Waits 4, 10, 3, totals 8, 19, 5.
+# (Round robin happens to match shortest ETD here and nearest car matches shortest ETA; dispatch_ladder.csv is the
+#  example for those rungs.)
+time,id,source,dest
+0,P1,5,2
+1,P2,9,1
+4,P3,7,8
