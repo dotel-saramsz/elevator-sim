@@ -9,6 +9,7 @@ so it applies however the requests were made.
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import random
 from pathlib import Path
@@ -66,6 +67,13 @@ def random_requests(n: int, floors: int, horizon: int, seed: int = 0) -> list[Re
         reqs.append(Request(rng.randint(0, max(0, horizon)), f"p{i + 1}", s, d))
     reqs.sort(key=lambda r: r.time)
     return reqs
+
+
+def scenario_id(reqs: list[Request], prefix: str) -> str:
+    """A name for requests that have no file name: prefix + 4 digits taken from the requests themselves
+    (e.g. rnd0427). The same requests always get the same name, so runs of one scenario line up for comparison."""
+    digest = hashlib.sha256(to_csv(reqs).encode()).hexdigest()
+    return f"{prefix}{int(digest, 16) % 10_000:04d}"
 
 
 def to_csv(reqs: list[Request]) -> str:

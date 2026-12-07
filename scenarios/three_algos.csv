@@ -1,0 +1,12 @@
+# Round robin vs nearest vs nearest + precise check. Run with --floors 8 --cars 2 --capacity 2.
+# Round robin: P2 goes to E2 (its turn) and P3 to E1, which is busy fetching P1 at 7; E1 passes P3 heading down
+#   and only comes back at t=13. Waits 6, 2, 9 (avg 5.67), totals 11, 4, 12 (avg 9.0).
+# Nearest (committed check): E1 takes P2 at floor 3 on its way up (wait 0). At t=4 E1 is AT floor 4, but P2 riding
+#   + P1 assigned fill its 2 seats on paper, so P3 goes to E2 from floor 1 (wait 3), even though P2 gets off at 4.
+#   Waits 8, 0, 3 (avg 3.67), totals 13, 2, 6 (avg 7.0).
+# Nearest + precise check (Phase 4): sees P2 leaves at 4 and P1 boards later at 7, so E1 has room. P3 boards at once
+#   (wait 0); P1 pays 1 extra tick for the stop at 6. Waits 9, 0, 0 (avg 3.0), totals 14, 2, 3 (avg 6.33).
+time,id,source,dest
+0,P1,7,3
+2,P2,3,4
+4,P3,4,6

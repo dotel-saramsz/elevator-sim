@@ -1,5 +1,7 @@
 """The web API is a thin edge over the runner: same results, same run folder."""
 
+import re
+
 import pytest
 
 pytest.importorskip("fastapi")
@@ -53,3 +55,14 @@ def test_parse_returns_rows_and_notes_for_the_table(client):
     assert data["max_floor"] == 9
     res = client.post("/api/parse", json={"text": "0,P,1\n"})
     assert res.status_code == 400 and "expected 4 fields" in res.json()["detail"]
+
+
+def test_run_folder_names_follow_the_request_source(client, tmp_path):
+    text = "0,A,1,5\n1,B,3,1\n2,C,2,4\n"
+    base = {"config": {"n_floors": 6, "n_cars": 2, "capacity": 4}, "requests": text}
+    names = [client.post("/api/simulate", json={**base, **extra}).json()["run_dir"].split("/")[-1]
+             for extra in ({"source": "sample", "scenario": "hand_sim"}, {"source": "random"}, {})]
+    assert names[0] == "hand_sim_round_robin_C_e2_c4"
+    assert re.fullmatch(r"rnd\d{4}_round_robin_C_e2_c4", names[1])
+    assert re.fullmatch(r"custom\d{4}_round_robin_C_e2_c4", names[2])
+    assert names[1][3:7] == names[2][6:10]            # same requests, same 4 digits

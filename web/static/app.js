@@ -30,6 +30,7 @@ async function init() {
   for (const s of scenarios) {
     const o = document.createElement("option");
     o.value = s.text;
+    o.dataset.file = s.name;
     o.textContent = s.name.replace(/_/g, " ");
     $("scenario").appendChild(o);
   }
@@ -63,7 +64,15 @@ function fillSelect(select, items, selected, descEl) {
 // The textarea holds the CSV that /api/simulate receives. A sample or Generate replaces it; the table is a read-only
 // view of it, parsed by the server's own parser (/api/parse), so what you see is exactly what will be simulated.
 
-const reqState = { source: "", editing: false };
+// kind/name/text: where the loaded requests came from, so the run folder can be named after them
+// (sample file name, rnd####, or custom#### once the text no longer matches what was loaded).
+const reqState = { source: "", editing: false, kind: "custom", name: null, text: "" };
+
+function setLoaded(kind, name) {
+  reqState.kind = kind;
+  reqState.name = name;
+  reqState.text = $("requests").value;
+}
 
 // Sample comments say how to run them ("Run with --floors 10"); apply those so the expected numbers hold.
 const NOTE_FLAGS = { floors: "floors", cars: "cars", capacity: "capacity", "start-floor": "start-floor" };
@@ -78,6 +87,7 @@ async function loadSample() {
     if (NOTE_FLAGS[flag]) { $(NOTE_FLAGS[flag]).value = v; applied.push(`${flag} ${v}`); }
   }
   const name = sel.selectedOptions[0].textContent;
+  setLoaded("sample", sel.selectedOptions[0].dataset.file);
   reqState.source = `Sample <b>${escapeHtml(name)}</b>` + (applied.length ? ` · set ${applied.join(", ")}` : "");
   await showRequests();
 }
@@ -90,6 +100,7 @@ async function loadRandom() {
   const data = await res.json();
   if (!res.ok) return showError(formatError(data.detail));
   $("requests").value = data.text;
+  setLoaded("random", null);
   $("scenario").selectedIndex = 0;
   reqState.source = `Random · <b>${n}</b> over <b>${horizon}</b> ticks, ${floors} floors, seed ${seed}`;
   await showRequests();
@@ -151,6 +162,9 @@ async function runSimulation() {
     controller: $("controller").value,
     requests: $("requests").value,
   };
+  const unchanged = $("requests").value === reqState.text;
+  body.source = unchanged ? reqState.kind : "custom";
+  body.scenario = unchanged ? reqState.name : null;
   $("run").disabled = true;
   $("run").textContent = "Running…";
   try {
@@ -347,7 +361,8 @@ function buildPassengerTable() {
     <tr data-pid="${escapeHtml(p.id)}" title="${p.car}, board t=${dash(p.board_time)}, off t=${dash(p.get_off_time)}, ideal total ${p.ideal_total}">
       <td>${escapeHtml(p.id)}</td>
       <td title="${p.car}"><span class="dot" style="background:${carColor(p.car_id)}"></span>${p.source}→${p.dest}${p.overflowed ? " ⚠" : ""}</td>
-      <td class="num">${p.request_time}</td><td class="num">${dash(p.wait)}</td><td class="num">${dash(p.total)}</td>
+      <td class="num">${p.request_time}</td><td class="num">${dash(p.board_time)}</td><td class="num">${dash(p.get_off_time)}</td>
+      <td class="num">${dash(p.wait)}</td><td class="num" title="ideal ${p.ideal_total}">${dash(p.total)}</td>
       <td class="st"></td>
     </tr>`).join("");
   state.rows = [...tbody.querySelectorAll("tr")];

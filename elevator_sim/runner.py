@@ -14,7 +14,9 @@ from .events import TickRecord
 from .factory import DEFAULTS, build_simulation
 from .metrics import Summary, format_summary, summarize
 from .model import Request
-from .outputs import new_run_dir, write_run
+from .outputs import new_run_dir, run_name, write_run
+from .registry import CAPACITY_CHECKS
+from .requests import scenario_id
 from .simulation import Simulation
 
 log = logging.getLogger("elevator_sim")
@@ -41,7 +43,9 @@ def run(
     controller: str = DEFAULTS["controller"],
     out_root: str | Path | None = "runs",
     verbose: bool = False,
+    scenario: str | None = None,
 ) -> RunResult:
+    """`scenario` names the run folder (usually the request file's name); without one it is custom<4 digits>."""
     sim = build_simulation(cfg, requests, dispatcher, capacity_check, controller,
                            listeners=[log_events] if verbose else [])
     sim.run()
@@ -49,7 +53,9 @@ def run(
     summary = summarize(sim.passengers, sim.records, info)
     run_dir = None
     if out_root is not None:
-        run_dir = new_run_dir(out_root, dispatcher)
+        name = run_name(scenario or scenario_id(requests, "custom"), dispatcher, CAPACITY_CHECKS[capacity_check].tag,
+                        cfg.n_cars, cfg.capacity)
+        run_dir = new_run_dir(out_root, name)
         write_run(run_dir, sim.records, summary, sim.passengers)
     return RunResult(sim, summary, run_dir)
 

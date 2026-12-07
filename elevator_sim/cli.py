@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+from pathlib import Path
 
 from .config import SimConfig
 from .factory import DEFAULTS
@@ -60,7 +61,7 @@ def main(argv: list[str] | None = None) -> int:
             max_ticks=args.max_ticks,
         )
         result = run(cfg, reqs, args.dispatcher, args.capacity_check, args.controller,
-                     out_root=args.out, verbose=args.verbose)
+                     out_root=args.out, verbose=args.verbose, scenario=Path(args.requests).stem)
     except (OSError, ValueError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2

@@ -243,6 +243,9 @@ th { position: sticky; top: 0; background: var(--panel-2); color: var(--faint); 
      letter-spacing: .06em; text-transform: uppercase; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--mono); }
 tbody tr:last-child td { border-bottom: 0; }
+#pass-table th, #pass-table td { padding: 5px 4px; }
+#pass-table th:first-child, #pass-table td:first-child { padding-left: 7px; }
+.inspector .table-wrap { overflow-x: auto; }
 #pass-table tbody tr { cursor: pointer; }
 #pass-table tbody tr:hover { background: rgba(148, 163, 184, .05); }
 #pass-table tbody tr.selected { background: rgba(122, 162, 255, .13); }

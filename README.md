@@ -14,8 +14,9 @@ uv run python -m elevator_sim run scenarios/spec_example.csv
 ```
 
 Options: `--floors`, `--cars`, `--capacity`, `--start-floor`, `--out`, `-v` (print every event live).
-Each run writes a folder under `runs/` with `positions.csv` (the required position log), `car_states.csv`,
-`passenger_events.log`, `summary.txt` / `summary.json` and `trace.json`.
+Each run writes a folder `runs/<scenario>_<dispatcher>[_C|_N]_e<cars>_c<capacity>/` (e.g. `hand_sim_round_robin_C_e1_c8`;
+`_C` = committed capacity check, `_N` = none, no tag = projected) with `positions.csv` (the required position log), `car_states.csv`,
+`passenger_events.log`, `passengers.csv` (one row per passenger: asked / boarded / got off / wait / total), `summary.txt` / `summary.json` and `trace.json`.
 
 Generate random requests: `uv run python -m elevator_sim random --n 50 --floors 20 --seed 1 > my.csv`.
 

@@ -14,13 +14,15 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 from elevator_sim.config import SimConfig
 from elevator_sim.factory import DEFAULTS, options
 from elevator_sim.outputs import trace_dict
 from elevator_sim.runner import run, summary_text
-from elevator_sim.requests import max_floor, parse_requests, random_requests, to_csv
+from elevator_sim.requests import max_floor, parse_requests, random_requests, scenario_id, to_csv
 from elevator_sim.simulation import SimulationError
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -55,6 +57,10 @@ class SimulateIn(BaseModel):
     capacity_check: str = DEFAULTS["capacity_check"]
     controller: str = DEFAULTS["controller"]
     requests: str                                # CSV text: time,id,source,dest
+    # Where the requests came from, for the run folder's name: a sample keeps its file name, generated requests are
+    # rnd<4 digits>, pasted or edited CSV is custom<4 digits> (digits from the requests, so repeats line up).
+    source: Literal["sample", "random", "custom"] = "custom"
+    scenario: str | None = None                  # the sample's file name (without .csv) when source == "sample"
 
 
 class ParseIn(BaseModel):
@@ -117,7 +123,12 @@ def simulate(body: SimulateIn) -> dict:
             capacity=c.capacity,
             start_floor=c.start_floor,
         )
-        result = run(cfg, reqs, body.dispatcher, body.capacity_check, body.controller, out_root=RUNS)
+        if body.source == "sample" and body.scenario:
+            scenario = body.scenario
+        else:
+            scenario = scenario_id(reqs, "rnd" if body.source == "random" else "custom")
+        result = run(cfg, reqs, body.dispatcher, body.capacity_check, body.controller, out_root=RUNS,
+                     scenario=scenario)
     except (ValueError, SimulationError) as e:
         raise HTTPException(status_code=400, detail=str(e)) from None
 

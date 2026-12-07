@@ -12,8 +12,9 @@ from __future__ import annotations
 
 import csv
 import json
+import re
+import shutil
 from collections.abc import Sequence
-from datetime import datetime
 from pathlib import Path
 
 from .events import TickRecord
@@ -21,15 +22,20 @@ from .metrics import Summary, format_summary
 from .model import Passenger, car_name
 
 
-def new_run_dir(root: str | Path, label: str) -> Path:
-    """runs/<timestamp>_<label>, with a counter if two runs land in the same second."""
-    root = Path(root)
-    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    path = root / f"{stamp}_{label}"
-    n = 2
-    while path.exists():
-        path = root / f"{stamp}_{label}-{n}"
-        n += 1
+def run_name(scenario: str, dispatcher: str, check_tag: str, n_cars: int, capacity: int) -> str:
+    """<scenario>_<dispatcher>[_<check tag>]_e<cars>_c<capacity>, e.g. hand_sim_round_robin_C_e1_c8.
+    The tag is the capacity check's (C = committed, N = none, nothing for the precise projected check)."""
+    safe = re.sub(r"[^A-Za-z0-9_-]+", "_", scenario).strip("_") or "scenario"
+    algo = f"{dispatcher}_{check_tag}" if check_tag else dispatcher
+    return f"{safe}_{algo}_e{n_cars}_c{capacity}"
+
+
+def new_run_dir(root: str | Path, name: str) -> Path:
+    """runs/<name>, emptied first if it exists: the same name means the same scenario and settings, and the engine is
+    deterministic, so a repeat would write the same files anyway. One folder per combination."""
+    path = Path(root) / name
+    if path.exists():
+        shutil.rmtree(path)
     path.mkdir(parents=True)
     return path
 
@@ -39,6 +45,7 @@ def write_run(run_dir: Path, records: Sequence[TickRecord], summary: Summary,
     write_positions(run_dir / "positions.csv", records)
     write_car_states(run_dir / "car_states.csv", records)
     write_passenger_events(run_dir / "passenger_events.log", records)
+    write_passengers(run_dir / "passengers.csv", passengers)
     (run_dir / "summary.txt").write_text(format_summary(summary))
     (run_dir / "summary.json").write_text(json.dumps(summary.to_dict(), indent=2))
     (run_dir / "trace.json").write_text(json.dumps(trace_dict(records, summary, passengers)))
@@ -60,6 +67,20 @@ def write_car_states(path: Path, records: Sequence[TickRecord]) -> None:
         for r in records:
             for c in r.cars:
                 w.writerow([r.t, car_name(c.car_id), c.floor, c.action, c.direction, c.load])
+
+
+def write_passengers(path: Path, passengers: Sequence[Passenger]) -> None:
+    """One row per passenger, in request order: the trip, when they asked / boarded / got off, and the result.
+    Boarded and got_off are the ticks during which that happened; blank if it never did."""
+    blank = lambda x: "" if x is None else x  # noqa: E731
+    with path.open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["passenger", "from", "to", "asked", "boarded", "got_off", "car", "wait", "total", "ideal_total",
+                    "overflowed"])
+        for p in sorted(passengers, key=lambda p: (p.request_time, p.id)):
+            w.writerow([p.id, p.source, p.dest, p.request_time, blank(p.board_time), blank(p.get_off_time),
+                        car_name(p.car_id) if p.car_id is not None else "", blank(p.wait), blank(p.total),
+                        p.ideal_total, "yes" if p.overflowed else ""])
 
 
 def write_passenger_events(path: Path, records: Sequence[TickRecord]) -> None:
