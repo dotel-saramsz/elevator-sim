@@ -1,7 +1,12 @@
-"""Nearest car (ladder step L2): the car that reaches you first, counting floors along its LOOK route.
+"""Nearest car (ladder step L2): the car that reaches you first, counting floors along its LOOK route as far as a
+conventional (up/down button) system can see it.
 
 Not |car - floor|: a car right next to you but heading away has to finish its sweep and come back.
-Floors only: stops along the way aren't counted (that's what ETA adds in Phase 5).
+What it knows: where cars are, which way they're heading, where riders get off, and where waiting passengers are.
+What it doesn't: where waiting passengers are going (a conventional system learns that only once they're inside), and
+stops on the way. Both come with shortest ETA (L4), which walks the real stops. A waiting passenger's destination
+can stretch the sweep, but only if they board before the car reaches you, and that chains, so adding destinations
+correctly means doing the stop walk (NOTES, 2026-12-07).
 """
 
 from __future__ import annotations
@@ -15,8 +20,9 @@ from .context import DispatchContext
 @register_dispatcher
 class NearestCarDispatcher(Dispatcher):
     name = "nearest_car"
-    description = ("The car that reaches you first, counting floors along its route: a car heading away must finish "
-                   "its sweep and come back. Ignores stops on the way.")
+    description = ("The car that reaches you first, counting floors to the targets it knows (riders' destinations, "
+                   "waiting passengers' floors): a car heading away finishes its sweep and comes back. Doesn't know "
+                   "where waiting passengers will ride, and ignores stops on the way.")
 
     def score(self, car: Car, p: Passenger, ctx: DispatchContext) -> float:
         return look_distance(car, p.source, p.direction)
@@ -33,6 +39,7 @@ def look_distance(car: Car, s: int, going: Direction) -> int:
     if d == 0:                                             # idle: straight there
         return abs(c - s)
 
+    # Known targets: riders' destinations and waiting passengers' pickup floors (not where they're going; see above).
     targets = [flip * q.dest for q in car.riders] + [flip * q.source for q in car.assigned] + [c]
     top, low = max(targets), min(targets)                  # how far this sweep goes up / down
     m = min(low, s)                                        # where the car turns to come back up to s

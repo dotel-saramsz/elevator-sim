@@ -1,0 +1,16 @@
+# Round robin -> nearest car -> shortest ETA, all with the projected check. Each step cuts avg wait by 3.5 ticks.
+# Run with --floors 10 --cars 2 --capacity 8.
+# Round robin: cars take turns. P3 (at 2) goes to E1, which is already heading up to 10 with P1 and only comes back
+#   at t=19. P4 (at 10) goes to E2, so E2 goes up to 10 first and only fetches P2 at 4 on the way down (t=18).
+#   Waits 3, 17, 17, 6 (avg 10.75), totals 10, 20, 20, 11 (avg 15.25).
+# Nearest car: P2 (4 -> 2, going down) goes to E1. The formula thinks E1 turns around at 4 (its farthest known target,
+#   P1's pickup), so P2 is 2 floors away vs 3 for idle E2. But P1 rides to 10, which nearest car doesn't know: E1 goes
+#   up to 10 before it comes down for P2 (boards t=19). P3 and P4 go to the right cars. Waits 3, 18, 1, 7 (avg 7.25),
+#   totals 10, 21, 4, 12 (avg 11.75).
+# Shortest ETA: walks E1's stops and sees 16 ticks for P2 vs 3 on E2, so P2 goes to E2. E2 picks up P3 on the way
+#   (wait 0), drops P3 at 4 and takes P2 down. Waits 3, 5, 0, 7 (avg 3.75), totals 10, 8, 3, 12 (avg 8.25).
+time,id,source,dest
+0,P1,4,10
+1,P2,4,2
+2,P3,2,4
+4,P4,10,6
