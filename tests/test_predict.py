@@ -12,7 +12,7 @@ from elevator_sim.predict import walk_stops
 from .helpers import random_requests, sim
 
 
-@pytest.mark.parametrize("dispatcher", ["round_robin", "nearest"])
+@pytest.mark.parametrize("dispatcher", ["round_robin", "nearest_car"])
 @pytest.mark.parametrize("check", ["conservative", "none"])
 @pytest.mark.parametrize("seed", range(25))
 def test_walk_equals_the_real_run_once_requests_stop(dispatcher, check, seed):

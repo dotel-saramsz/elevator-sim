@@ -75,9 +75,9 @@ def test_run_folder_is_named_scenario_dispatcher_cars_capacity(tmp_path):
 
 
 def test_run_name_tags_the_capacity_check():
-    assert run_name("s", "nearest", "C", 3, 8) == "s_nearest_C_e3_c8"
-    assert run_name("s", "nearest", "N", 3, 8) == "s_nearest_N_e3_c8"
-    assert run_name("s", "nearest", "", 3, 8) == "s_nearest_e3_c8"           # precise (projected) check: no tag
+    assert run_name("s", "nearest_car", "C", 3, 8) == "s_nearest_car_C_e3_c8"
+    assert run_name("s", "nearest_car", "N", 3, 8) == "s_nearest_car_N_e3_c8"
+    assert run_name("s", "nearest_car", "", 3, 8) == "s_nearest_car_e3_c8"           # precise (projected) check: no tag
 
 
 def test_scenario_id_is_stable_and_follows_the_requests():

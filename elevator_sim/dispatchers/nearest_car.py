@@ -13,8 +13,8 @@ from .context import DispatchContext
 
 
 @register_dispatcher
-class NearestDispatcher(Dispatcher):
-    name = "nearest"
+class NearestCarDispatcher(Dispatcher):
+    name = "nearest_car"
     description = ("The car that reaches you first, counting floors along its route: a car heading away must finish "
                    "its sweep and come back. Ignores stops on the way.")
 

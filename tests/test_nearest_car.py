@@ -6,8 +6,8 @@ import pytest
 
 from elevator_sim.config import SimConfig
 from elevator_sim.controllers import LookController
-from elevator_sim.dispatchers import Conservative, DispatchContext, NearestDispatcher
-from elevator_sim.dispatchers.nearest import look_distance
+from elevator_sim.dispatchers import Conservative, DispatchContext, NearestCarDispatcher
+from elevator_sim.dispatchers.nearest_car import look_distance
 from elevator_sim.factory import options
 from elevator_sim.model import Car, Direction, Passenger, Request
 from elevator_sim.requests import read_requests
@@ -54,38 +54,38 @@ def test_down_passengers_are_the_same_picture_upside_down():
 
 def test_the_floor_10_trap():
     """Passenger at 10 going up. Car A is 1 floor away but heading down to 1; car B is at 2 heading up.
-    |car - floor| picks A (1 vs 8). Along the route, A needs 17 floors and B needs 8, so nearest picks B."""
+    |car - floor| picks A (1 vs 8). Along the route, A needs 17 floors and B needs 8, so nearest car picks B."""
     a = car(9, DOWN, drops=[1])
     b = Car(1, 2, UP)
     b.riders = [Passenger(Request(0, "x", 2, 8))]
     assert look_distance(a, 10, UP) == 8 + 9 and look_distance(b, 10, UP) == 8
     ctx = DispatchContext(t=0, cfg=SimConfig(n_floors=12, n_cars=2), controller=LookController())
     p = Passenger(Request(0, "p", 10, 12))
-    assert NearestDispatcher(Conservative()).assign(p, [a, b], ctx).car is b
+    assert NearestCarDispatcher(Conservative()).assign(p, [a, b], ctx).car is b
 
 
 def test_ties_go_to_the_lowest_car_id():
     ctx = DispatchContext(t=0, cfg=SimConfig(n_floors=8, n_cars=2), controller=LookController())
     cars = [Car(0, 1), Car(1, 1)]
-    assert NearestDispatcher(Conservative()).assign(Passenger(Request(0, "p", 3, 5)), cars, ctx).car.id == 0
+    assert NearestCarDispatcher(Conservative()).assign(Passenger(Request(0, "p", 3, 5)), cars, ctx).car.id == 0
 
 
-def test_nearest_is_registered():
-    assert "nearest" in [d["name"] for d in options()["dispatchers"]]
+def test_nearest_car_is_registered():
+    assert "nearest_car" in [d["name"] for d in options()["dispatchers"]]
 
 
 @pytest.mark.parametrize("n_cars", [1, 2, 4])
 @pytest.mark.parametrize("check", ["conservative", "none"])
 @pytest.mark.parametrize("seed", range(6))
-def test_nearest_delivers_everyone(n_cars, check, seed):
+def test_nearest_car_delivers_everyone(n_cars, check, seed):
     reqs = random_requests(seed, n=80, floors=20, horizon=100)
-    s = sim(reqs, dispatcher="nearest", capacity_check=check, n_floors=20, n_cars=n_cars, capacity=1 + seed % 5)
+    s = sim(reqs, dispatcher="nearest_car", capacity_check=check, n_floors=20, n_cars=n_cars, capacity=1 + seed % 5)
     s.run()                                                # invariants checked every tick
     assert all(p.total is not None for p in s.passengers)
 
 
 def test_three_algos_scenario():
-    """scenarios/three_algos.csv: nearest beats round robin, and nearest + projected beats nearest + conservative."""
+    """scenarios/three_algos.csv: nearest car beats round robin, and nearest car + projected beats nearest car + conservative."""
     reqs = read_requests(Path(__file__).parent.parent / "scenarios" / "three_algos.csv")
 
     def run(dispatcher, check):
@@ -94,5 +94,5 @@ def test_three_algos_scenario():
         return {p.id: (p.car_id, p.wait, p.total) for p in s.passengers}
 
     assert run("round_robin", "conservative") == {"P1": (0, 6, 11), "P2": (1, 2, 4), "P3": (0, 9, 12)}
-    assert run("nearest", "conservative") == {"P1": (0, 8, 13), "P2": (0, 0, 2), "P3": (1, 3, 6)}
-    assert run("nearest", "projected") == {"P1": (0, 9, 14), "P2": (0, 0, 2), "P3": (0, 0, 3)}
+    assert run("nearest_car", "conservative") == {"P1": (0, 8, 13), "P2": (0, 0, 2), "P3": (1, 3, 6)}
+    assert run("nearest_car", "projected") == {"P1": (0, 9, 14), "P2": (0, 0, 2), "P3": (0, 0, 3)}

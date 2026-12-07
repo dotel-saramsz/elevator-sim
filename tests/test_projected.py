@@ -64,7 +64,7 @@ def test_projected_is_registered_with_no_tag():
     assert Projected.tag == ""
 
 
-@pytest.mark.parametrize("dispatcher", ["round_robin", "nearest"])
+@pytest.mark.parametrize("dispatcher", ["round_robin", "nearest_car"])
 @pytest.mark.parametrize("n_cars", [1, 2, 4])
 @pytest.mark.parametrize("seed", range(6))
 def test_projected_delivers_everyone(dispatcher, n_cars, seed):

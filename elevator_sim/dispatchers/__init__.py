@@ -2,8 +2,8 @@
 from .base import Assignment, Dispatcher
 from .capacity import CapacityPolicy, Conservative, NoCheck, Projected
 from .context import DispatchContext
-# Ladder order (registration order = dropdown order): round robin, then nearest.
+# Ladder order (registration order = dropdown order): round robin, then nearest car.
 from .round_robin import RoundRobinDispatcher  # isort: skip
-from .nearest import NearestDispatcher  # isort: skip
+from .nearest_car import NearestCarDispatcher  # isort: skip
 
-__all__ = ["Assignment", "CapacityPolicy", "Conservative", "DispatchContext", "Dispatcher", "NearestDispatcher", "NoCheck", "Projected", "RoundRobinDispatcher"]
+__all__ = ["Assignment", "CapacityPolicy", "Conservative", "DispatchContext", "Dispatcher", "NearestCarDispatcher", "NoCheck", "Projected", "RoundRobinDispatcher"]
