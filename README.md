@@ -42,6 +42,8 @@ Then open http://127.0.0.1:8000, pick a scenario, and press **Run simulation**.
 
 **Tests:** `uv run pytest`
 
+![Web app: four cars mid-run, with waiting passengers, planned stops and this tick's events](docs/web-app.png)
+
 ## Demo scenarios
 
 | File | Shows |
