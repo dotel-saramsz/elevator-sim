@@ -33,6 +33,16 @@ to paste your own), and press **Run simulation**. The server runs the same
 engine as the CLI, writes the same run folder under `runs/`, and prints the summary to the console. The page then plays
 the run back: play / pause, step forward and back (← →), scrub, change speed. Click a passenger to follow them.
 
+## Sweep results
+
+```bash
+uv run python -m elevator_sim.sweep        # 1,800 runs, about a minute; writes report/data/
+open report/charts.html                    # opens straight from disk, works offline
+```
+
+20 floors, 4 cars; every dispatcher on uniform / up-peak / down-peak traffic at light / medium / heavy intensity,
+30 seeds each, plus a fairness-weight sweep. The plan and the reasons behind it are in `NOTES.md` §8.
+
 ## Tests
 
 ```bash

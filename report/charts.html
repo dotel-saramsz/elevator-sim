@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Comparing Dispatcher Algorithms</title>
+<style>
+  :root { color-scheme: light; --ink: #1a1a1a; --ink-2: #666; --line: #e2e2df; --page: #f7f7f5; --card: #fff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); line-height: 1.5;
+         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 920px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+  h1 { font-size: 24px; font-weight: 500; margin: 0 0 .25rem; }
+  .tiles { display: grid; grid-template-columns: 1fr 1.4fr 1.2fr 1fr; gap: 10px; margin-top: 1.1rem; }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .tile-label { font-size: 12px; color: var(--ink-2); }
+  .tile-value { font-size: 20px; font-weight: 500; margin-top: 2px; }
+  .tile-sub { font-size: 12px; color: var(--ink-2); }
+  .flows { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin-top: 6px; font-size: 13px; }
+  .flows b { font-weight: 500; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip { font-size: 13px; font-weight: 500; padding: 3px 9px; border-radius: 999px; background: #efefec; }
+  .flows span { color: var(--ink-2); }
+  section { margin-top: 2.75rem; }
+  h2 { font-size: 18px; font-weight: 500; margin: 0; }
+  .how { color: var(--ink-2); font-size: 14px; margin: .15rem 0 .85rem; }
+
+  /* tabs sit on the card's top edge; the active one merges into the card */
+  .tabs { display: flex; gap: 4px; padding-left: 12px; position: relative; z-index: 1; }
+  .tab { font: inherit; font-size: 13px; color: var(--ink-2); background: transparent; cursor: pointer;
+         padding: 7px 16px 8px; border: 1px solid transparent; border-bottom: none; border-radius: 8px 8px 0 0; }
+  .tab:hover { color: var(--ink); background: #eeeeeb; }
+  .tab.on { color: var(--ink); background: var(--card); border-color: var(--line); font-weight: 500;
+            margin-bottom: -1px; padding-bottom: 9px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px 12px; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink-2); margin-bottom: 10px; }
+  .legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .key-box { width: 11px; height: 11px; border-radius: 3px; }
+  .key-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .plot { position: relative; height: 320px; }
+  .note { margin: 12px 0 2px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13.5px; }
+  .note b { font-weight: 500; margin-right: 8px; }
+  .scope { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 500; color: #8a2d55;
+           background: #fdeef4; border-radius: 999px; padding: 3px 11px; margin-bottom: 10px; }
+
+  .tip { position: absolute; pointer-events: none; opacity: 0; transition: opacity .12s; z-index: 2;
+         background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px;
+         box-shadow: 0 4px 14px rgba(0, 0, 0, .08); font-size: 13px; white-space: nowrap; min-width: 160px; }
+  .tip-title { color: var(--ink-2); font-size: 12px; margin-bottom: 6px; }
+  .tip-row { display: grid; grid-template-columns: 16px 48px auto; align-items: center; column-gap: 6px; line-height: 1.75; }
+  .tip-row b { font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
+  .tip-row span:last-child { color: var(--ink-2); }
+  .tip-note { color: var(--ink-2); font-size: 12px; margin-top: 6px; border-top: 1px solid var(--line); padding-top: 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Comparing Dispatcher Algorithms</h1>
+  <div class="tiles" id="setup"></div>
+
+  <section>
+    <h2>Which algorithm is best?</h2>
+    <p class="how">Average wait by traffic pattern. Lower is better.</p>
+    <div class="tabs" id="best-tabs"></div>
+    <div class="card"><div class="legend" id="best-legend"></div><div class="plot"><canvas id="best"></canvas></div>
+      <p class="note"><b>Takeaway</b>Least overall time is lowest everywhere. The gaps shrink in the morning rush: everyone boards at the lobby, so which car you get matters little.</p></div>
+  </section>
+
+  <section>
+    <h2>How spread out are the waits?</h2>
+    <p class="how">Every passenger's wait. Box: middle half. Line: median. Whiskers: 5th to 95th percentile. Dot: average.</p>
+    <div class="tabs" id="spread-tabs"></div>
+    <div class="card"><div class="legend" id="spread-legend"></div><div class="plot"><canvas id="spread"></canvas></div>
+      <p class="note"><b>Takeaway</b>Least overall time has the tightest spread. Nearest car's median can be lower, but its tail is much longer.</p></div>
+  </section>
+
+  <section>
+    <h2>What happens as traffic grows?</h2>
+    <p class="how">Average wait from light to heavy traffic. Flatter holds up better.</p>
+    <div class="tabs" id="growth-tabs"></div>
+    <div class="card"><div class="legend" id="growth-legend"></div><div class="plot"><canvas id="growth"></canvas></div>
+      <p class="note"><b>Takeaway</b>The ranking shifts with traffic: shortest ETA and ETD beat nearest car at light traffic but fall behind it at heavy, because each selfish pick delays riders already on board.</p></div>
+  </section>
+
+  <section>
+    <h2>Fast vs fair</h2>
+    <p class="how">Heavy traffic. Left is faster for most people, lower is better for the unlucky 5%.</p>
+    <div class="tabs" id="fastfair-tabs"></div>
+    <div class="card"><div class="legend" id="fastfair-legend"></div><div class="plot"><canvas id="fastfair"></canvas></div>
+      <p class="note"><b>Takeaway</b>Least overall time is both the fastest and the fairest, so among these five there is no trade-off.</p></div>
+  </section>
+
+  <section>
+    <h2>Does the fairness knob help least overall time?</h2>
+    <p class="how">Only least overall time has this knob. Each passenger costs T + w&middot;T&sup2;, so a higher w favors whoever has waited longest. Heavy traffic.</p>
+    <div class="tabs" id="knob-tabs"></div>
+    <div class="card">
+      <div class="scope"><i class="key-box" style="background:#ee7fac"></i>Least overall time only</div>
+      <div class="legend" id="knob-legend"></div><div class="plot"><canvas id="knob"></canvas></div>
+      <p class="note"><b>Takeaway</b>Barely any effect. w only changes which car you get, while long waits come from the order of stops and stops added later.</p>
+    </div>
+  </section>
+</main>
+
+<script src="vendor/chart.umd.min.js"></script>
+<script src="vendor/chartjs-chart-boxplot.umd.min.js"></script>
+<script src="data/sweep_data.js"></script>
+<script src="charts.js"></script>
+</body>
+</html>

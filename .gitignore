@@ -8,3 +8,5 @@ runs/
 # The assessment spec stays out of version control.
 *.pdf
 .claude/
+# Presentation prep notes, local only.
+prep/
