@@ -118,11 +118,6 @@ class Car:
     def load(self) -> int:
         return len(self.riders)
 
-    @property
-    def committed(self) -> int:
-        """Everyone this car has promised to carry: on board plus assigned-and-waiting."""
-        return len(self.riders) + len(self.assigned)
-
 
 def car_name(car_id: int) -> str:
     return f"E{car_id + 1}"

@@ -1,7 +1,7 @@
 """LOOK: keep going while there's work ahead, then turn around. The classic "collective control" elevator.
 
 The single home of the LOOK logic. The real run asks it every tick and moves one floor toward the answer;
-the stop walk (Phase 4) asks it once per stop and jumps straight there.
+the stop walk asks it once per stop and jumps straight there.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ class LookController(CarController):
             def ahead(floor: int) -> bool:                    # "ahead" includes the current floor
                 return (floor - car.floor) * d >= 0
 
-            # a) Work ahead that fits the current sweep: a drop-off, or a pickup heading our way. Nearest first.
+            # a) Work ahead that fits the current sweep: a drop-off, or a pickup heading the car's way. Nearest first.
             same = [f for f in drops if ahead(f)] + [f for f, pd in pickups if pd == d and ahead(f)]
             if same:
                 return Stop(min(same, key=lambda f: abs(f - car.floor)), d)

@@ -12,7 +12,6 @@ from typing import TypeVar
 T = TypeVar("T", bound=type)
 
 DISPATCHERS: dict[str, type] = {}
-CAPACITY_CHECKS: dict[str, type] = {}
 CONTROLLERS: dict[str, type] = {}
 
 
@@ -27,5 +26,4 @@ def _register(table: dict[str, type]) -> Callable[[T], T]:
 
 
 register_dispatcher = _register(DISPATCHERS)
-register_capacity_check = _register(CAPACITY_CHECKS)
 register_controller = _register(CONTROLLERS)

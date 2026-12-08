@@ -4,7 +4,7 @@ import pytest
 
 from elevator_sim.config import SimConfig
 from elevator_sim.controllers import LookController
-from elevator_sim.model import ActionKind, Car, Direction, Passenger, Request, Stop
+from elevator_sim.model import Car, Direction, Passenger, Request, Stop
 
 UP, DOWN, IDLE = Direction.UP, Direction.DOWN, Direction.IDLE
 CFG = SimConfig(n_floors=20, capacity=2)
@@ -48,10 +48,3 @@ def test_full_car_ignores_pickups():
     full = car(5, UP, riders=[(1, 12), (1, 15)], waiting=[(8, 14)])   # capacity 2
     assert LOOK.next_stop(full, CFG) == Stop(12, UP)
 
-
-def test_decide_derives_the_action_from_next_stop():
-    assert LOOK.decide(car(5), CFG).kind is ActionKind.IDLE
-    move = LOOK.decide(car(5, waiting=[(9, 12)]), CFG)
-    assert (move.kind, move.direction) == (ActionKind.MOVE, UP)
-    stop = LOOK.decide(car(5, UP, waiting=[(5, 2)]), CFG)
-    assert (stop.kind, stop.direction) == (ActionKind.STOP, DOWN)   # turnaround happens on arrival

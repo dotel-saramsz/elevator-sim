@@ -1422,7 +1422,7 @@ fairness,uniform,heavy,least_overall_time,0.2,9,0.8,465,637,0,13.181,11,33,51,22
 fairness,uniform,heavy,least_overall_time,0.2,10,0.8,466,639,0,11.451,10.0,27,51,21.285,41,61,8.12,,11.451
 fairness,uniform,heavy,least_overall_time,0.2,11,0.8,494,632,0,10.761,10.0,25,45,20.476,38,50,7.737,,10.761
 fairness,uniform,heavy,least_overall_time,0.2,12,0.8,482,622,0,10.564,9.0,25,45,20.419,38,60,7.876,,10.564
-fairness,uniform,heavy,least_overall_time,0.2,13,0.8,505,629,0,9.271,8,21,48,19.093,35,53,7.925,,9.271
+fairness,uniform,heavy,least_overall_time,0.2,13,0.8,505,624,0,9.802,8,23,58,19.632,36,68,7.925,,9.802
 fairness,uniform,heavy,least_overall_time,0.2,14,0.8,470,633,0,11.319,9.0,30,43,21.634,42,65,8.472,,11.319
 fairness,uniform,heavy,least_overall_time,0.2,15,0.8,495,623,0,9.301,8,23,49,19.432,38,62,8.109,,9.301
 fairness,uniform,heavy,least_overall_time,0.2,16,0.8,473,640,0,10.338,9,24,44,19.994,38,50,7.856,,10.338

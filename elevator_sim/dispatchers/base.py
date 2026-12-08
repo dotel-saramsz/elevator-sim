@@ -1,6 +1,7 @@
 """Dispatchers: which car gets a new passenger. A Strategy, with a Template Method skeleton.
 
-Every dispatcher works the same way:  filter by capacity -> score each car -> lowest score wins -> tie goes to lowest id.
+Every dispatcher works the same way:  capacity check -> score each car -> lowest score wins -> tie goes to lowest id.
+The capacity check asks: is there a seat for me on every leg of my ride, counting seats already promised to others?
 The base class owns that skeleton (`assign`). An algorithm only writes `score()`.
 """
 
@@ -12,7 +13,7 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 from ..model import Car, Passenger
-from .capacity import CapacityPolicy
+from .capacity import has_room
 from .context import DispatchContext
 
 
@@ -31,12 +32,9 @@ class Dispatcher(ABC):
     # read it to offer the knob only where it means something.
     has_fairness: ClassVar[bool] = False
 
-    def __init__(self, capacity: CapacityPolicy):
-        self.capacity = capacity
-
     def assign(self, p: Passenger, cars: Sequence[Car], ctx: DispatchContext) -> Assignment:
         """Template method: the same skeleton for every algorithm. Must not mutate cars or the passenger."""
-        feasible = [c for c in cars if self.capacity.has_room(c, p, ctx)]
+        feasible = [c for c in cars if has_room(c, p, ctx)]
         candidates = feasible or list(cars)           # every car fully booked: p overflows
         best = min(candidates, key=lambda c: (self.score(c, p, ctx), c.id))
         self.on_assigned(best, p, cars)

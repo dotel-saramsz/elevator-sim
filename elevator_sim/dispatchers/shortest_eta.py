@@ -1,11 +1,11 @@
-"""Shortest ETA (ladder step L4): the car that picks you up soonest, in ticks.
+"""Shortest ETA: the car that picks you up soonest, in ticks.
 
 Same question as nearest car ("who reaches you first?"), but measured in time instead of floors, by walking the car's
 planned stops with you added (predict.walk_stops). So it counts what nearest car can't:
   - stops on the way (1 tick each),
   - where waiting passengers are going (boarding them can stretch the sweep),
   - a full car that has to come back for you on a later sweep.
-Selfish: only your pickup time counts, not your ride or the delay you add for others (that's marginal cost, L5).
+Selfish: only your pickup time counts, not your ride (shortest ETD) or the delay you add for others (least overall time).
 """
 
 from __future__ import annotations

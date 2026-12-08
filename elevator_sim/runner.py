@@ -15,7 +15,6 @@ from .factory import DEFAULTS, build_simulation
 from .metrics import Summary, format_summary, summarize
 from .model import Request
 from .outputs import new_run_dir, run_name, write_run
-from .registry import CAPACITY_CHECKS
 from .requests import scenario_id
 from .simulation import Simulation
 
@@ -39,7 +38,6 @@ def run(
     cfg: SimConfig,
     requests: list[Request],
     dispatcher: str = DEFAULTS["dispatcher"],
-    capacity_check: str = DEFAULTS["capacity_check"],
     controller: str = DEFAULTS["controller"],
     out_root: str | Path | None = "runs",
     verbose: bool = False,
@@ -48,16 +46,15 @@ def run(
 ) -> RunResult:
     """`scenario` names the run folder (usually the request file's name); without one it is custom<4 digits>.
     `fairness` is least overall time's weight w (cost T + w * T^2); 0 for every other dispatcher."""
-    sim = build_simulation(cfg, requests, dispatcher, capacity_check, controller,
+    sim = build_simulation(cfg, requests, dispatcher, controller,
                            listeners=[log_events] if verbose else [], fairness=fairness)
     sim.run()
-    info = {"dispatcher": dispatcher, "capacity_check": capacity_check, "controller": controller,
+    info = {"dispatcher": dispatcher, "controller": controller,
             "fairness": fairness, **asdict(cfg)}
     summary = summarize(sim.passengers, sim.records, info)
     run_dir = None
     if out_root is not None:
-        name = run_name(scenario or scenario_id(requests, "custom"), dispatcher, CAPACITY_CHECKS[capacity_check].tag,
-                        cfg.n_cars, cfg.capacity, fairness)
+        name = run_name(scenario or scenario_id(requests, "custom"), dispatcher, cfg.n_cars, cfg.capacity, fairness)
         run_dir = new_run_dir(out_root, name)
         write_run(run_dir, sim.records, summary, sim.passengers)
     return RunResult(sim, summary, run_dir)

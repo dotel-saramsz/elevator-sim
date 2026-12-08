@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
 
 from .events import TickRecord
-from .model import Passenger, PassengerState
+from .model import Passenger, PassengerState, car_name
 
 
 @dataclass(frozen=True)
@@ -31,9 +31,19 @@ def percentile(sorted_xs: Sequence[float], q: float) -> float:
     return sorted_xs[rank - 1]
 
 
+@dataclass(frozen=True)
+class CarStat:
+    """How the work was split: one car's share of the riders and of the run."""
+
+    car_id: int
+    car: str
+    riders: int          # passengers assigned to this car
+    busy_pct: float      # share of the run's ticks the car was moving or stopped (not idle), 0-100
+
+
 @dataclass
 class Summary:
-    run: dict                       # dispatcher / capacity check / controller names + config
+    run: dict                       # dispatcher and controller names + config
     passengers: int
     delivered: int
     ticks: int                      # number of ticks simulated (positions.csv rows)
@@ -41,6 +51,7 @@ class Summary:
     total: Stat | None
     ideal_total: Stat | None
     overflowed: int                 # requested when every car was fully booked
+    cars: list[CarStat] = field(default_factory=list)
     observations: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
@@ -62,9 +73,22 @@ def summarize(passengers: Sequence[Passenger], records: Sequence[TickRecord], ru
         total=Stat.of(totals),
         ideal_total=Stat.of(ideals),
         overflowed=sum(1 for p in passengers if p.overflowed),
+        cars=_car_stats(passengers, records),
     )
     s.observations = _observations(s, done)
     return s
+
+
+def _car_stats(passengers: Sequence[Passenger], records: Sequence[TickRecord]) -> list[CarStat]:
+    if not records:
+        return []
+    out = []
+    for frame in records[0].cars:
+        i = frame.car_id
+        busy = sum(1 for r in records for c in r.cars if c.car_id == i and c.action != "IDLE")
+        out.append(CarStat(car_id=i, car=car_name(i), riders=sum(1 for p in passengers if p.car_id == i),
+                           busy_pct=100 * busy / len(records)))
+    return out
 
 
 def _observations(s: Summary, done: Sequence[Passenger]) -> list[str]:
@@ -82,6 +106,12 @@ def _observations(s: Summary, done: Sequence[Passenger]) -> list[str]:
     if s.total.avg > 0:
         obs.append(f"On average a trip took {overhead:.1f} ticks longer than its ideal total "
                    f"({overhead / s.total.avg:.0%} of the average total is waiting and sharing).")
+    if len(s.cars) > 1:
+        most = max(s.cars, key=lambda c: c.busy_pct)
+        least = min(s.cars, key=lambda c: c.busy_pct)
+        if most.busy_pct - least.busy_pct >= 20:
+            obs.append(f"Work was uneven across cars: {most.car} was busy {most.busy_pct:.0f}% of the time, "
+                       f"{least.car} only {least.busy_pct:.0f}%.")
     if s.overflowed:
         who = "passenger" if s.overflowed == 1 else "passengers"
         obs.append(f"{s.overflowed} {who} requested when every car was fully booked (demand exceeded capacity).")
@@ -95,7 +125,7 @@ def _fairness(run: dict) -> str:
 def format_summary(s: Summary) -> str:
     r = s.run
     lines = [
-        f"Run: dispatcher={r['dispatcher']}{_fairness(r)} capacity_check={r['capacity_check']} "
+        f"Run: dispatcher={r['dispatcher']}{_fairness(r)} "
         f"controller={r['controller']} | "
         f"{r['n_floors']} floors, {r['n_cars']} car{'s' if r['n_cars'] != 1 else ''}, "
         f"capacity {r['capacity']}",
@@ -109,6 +139,9 @@ def format_summary(s: Summary) -> str:
         else:
             lines.append(f"{label:<14}{stat.min:>7g}{stat.avg:>8.1f}{stat.p95:>7g}{stat.max:>7g}")
     lines.append("(Ideal total = a private car already waiting at the passenger's floor; ideal wait is 0.)")
+    if s.cars:
+        split = "   ".join(f"{c.car} {c.riders}, {c.busy_pct:.0f}%" for c in s.cars)
+        lines += ["", f"Cars (riders, % of time busy):  {split}"]
     lines += ["", f"Overflowed passengers: {s.overflowed}   (requested when every car was already fully booked)"]
     if s.observations:
         lines += ["", "Observations:"] + [f"- {o}" for o in s.observations]

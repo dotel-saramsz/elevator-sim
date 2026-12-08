@@ -11,11 +11,11 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
+from typing import Literal
+
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from typing import Literal
-
 from pydantic import BaseModel, Field
 
 from elevator_sim.config import SimConfig
@@ -54,7 +54,6 @@ class ConfigIn(BaseModel):
 class SimulateIn(BaseModel):
     config: ConfigIn = ConfigIn()
     dispatcher: str = DEFAULTS["dispatcher"]
-    capacity_check: str = DEFAULTS["capacity_check"]
     controller: str = DEFAULTS["controller"]
     fairness: float = Field(default=0.0, ge=0)   # least overall time's w (cost T + w * T^2); 0 for other dispatchers
     requests: str                                # CSV text: time,id,source,dest
@@ -128,7 +127,7 @@ def simulate(body: SimulateIn) -> dict:
             scenario = body.scenario
         else:
             scenario = scenario_id(reqs, "rnd" if body.source == "random" else "custom")
-        result = run(cfg, reqs, body.dispatcher, body.capacity_check, body.controller, out_root=RUNS,
+        result = run(cfg, reqs, body.dispatcher, body.controller, out_root=RUNS,
                      scenario=scenario, fairness=body.fairness)
     except (ValueError, SimulationError) as e:
         raise HTTPException(status_code=400, detail=str(e)) from None

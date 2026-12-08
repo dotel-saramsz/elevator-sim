@@ -1,0 +1,9 @@
+# Selfish vs social: 3 riders. Run with --floors 10 --cars 2
+# Average wait: shortest ETA 8.7 -> shortest ETD 7.3 -> least overall time 5.7.
+# Shortest ETA puts P2 (9 -> 1) on E1, which goes up to 9 before taking P1 down.
+# Shortest ETD fixes that, but puts P3 (7 -> 8) on E1: going up for P3 delays P1 by 8 ticks.
+# Least overall time counts the delay a choice adds for others, so it sends P3 to E2 and P1 boards at once.
+time,id,source,dest
+0,P1,5,2
+1,P2,9,1
+4,P3,7,8

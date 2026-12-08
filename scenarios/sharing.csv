@@ -1,6 +1,0 @@
-# Opposite directions: P asks at t=0 for 4 -> 9; Q asks at t=2 for 3 -> 1. Run with --floors 10 --cars 1.
-# The car is at floor 3 heading UP for P when Q asks, so it passes Q (PASS), carries P up to 9, then comes back down.
-# Expect P wait 3, total 9; Q wait 14, total 17. With 3 cars, round robin gives Q to E2 instead: Q wait 2.
-time,id,source,dest
-0,P,4,9
-2,Q,3,1

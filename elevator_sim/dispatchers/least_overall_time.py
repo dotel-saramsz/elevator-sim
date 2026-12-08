@@ -1,4 +1,4 @@
-"""Least overall time (ladder step L6), a.k.a. marginal cost: the car where adding you costs everyone the least.
+"""Least overall time, a.k.a. marginal cost: the car where adding you costs everyone the least.
 
 Score = your time to destination (ETD) + the delay you add to everyone already on that car (riders and passengers
 waiting for it). Your pickup and drop-off are extra stops, and each stop costs a tick to everyone still riding or
@@ -20,7 +20,6 @@ from ..model import Car, Passenger
 from ..predict import walk_stops
 from ..registry import register_dispatcher
 from .base import Dispatcher
-from .capacity import CapacityPolicy
 from .context import DispatchContext
 
 
@@ -32,8 +31,7 @@ class LeastOverallTimeDispatcher(Dispatcher):
                    "weigh more: each person costs T + w * T^2.")
     has_fairness = True
 
-    def __init__(self, capacity: CapacityPolicy, fairness: float = 0.0):
-        super().__init__(capacity)
+    def __init__(self, fairness: float = 0.0):
         if fairness < 0:
             raise ValueError("fairness must be >= 0")
         self.fairness = fairness

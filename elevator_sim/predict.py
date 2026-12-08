@@ -1,4 +1,4 @@
-"""The incremental stop walk: a car's future, stop by stop, on a copy of the car (NOTES §5, ARCHITECTURE §7).
+"""The stop walk: a car's future, stop by stop, on a copy of the car.
 
     walk_stops(car, cfg, controller, t, new_passenger=p) -> Forecast
 
@@ -8,9 +8,10 @@ real: the car and its passengers are deep-copied. With no new requests, it predi
 will do (see the equivalence test in tests/test_predict.py), because both use the same next_stop and open_doors.
 
 Who reads what:
-- ETA (Phase 5) and marginal cost (Phase 6): board / get_off times, walking with the real capacity. A full car can't
-  board someone, so it comes back for them on a later sweep, and their board time includes that.
-- The projected capacity check: max_load, walking with a capacity that fits everyone (see dispatchers/capacity.py).
+- Shortest ETA, shortest ETD and least overall time: board / get_off times, walking with the real capacity. A full
+  car can't board someone, so it comes back for them on a later sweep, and their board time includes that.
+- The capacity check (is there a seat for me on every leg of my ride, counting seats already promised to others?):
+  max_load, walking with a capacity that fits everyone (see dispatchers/capacity.py).
 """
 
 from __future__ import annotations
@@ -46,8 +47,8 @@ def walk_stops(car: Car, cfg: SimConfig, controller: CarController, t: int,
     out = Forecast(max_load=c.load)
 
     # The walk ends on its own: it runs on a copy, so no new requests arrive, and every stop drops someone off or
-    # boards someone (the full-car rule stops a full car from targeting pickups thus preventin non-action stops). Everyone boards once and gets off
-    # once, so there are at most 2 stops per passenger. max_stops is only a safety net: if a bug ever made a stop
+    # boards someone (a full car doesn't target pickups, so it never stops for nobody). Everyone boards once and gets
+    # off once, so there are at most 2 stops per passenger. max_stops is only a safety net: if a bug ever made a stop
     # do nothing, the walk would repeat it forever; this turns that hang into a clear error.
     max_stops = 2 * len(everyone)
     stops = 0
@@ -58,7 +59,7 @@ def walk_stops(car: Car, cfg: SimConfig, controller: CarController, t: int,
         t += abs(stop.floor - c.floor)                # jump straight there: 1 tick per floor
         c.floor = stop.floor
         c.direction = stop.direction                  # turnarounds flip here, before anyone boards (as in mechanics)
-        mechanics.open_doors(c, t, cfg)               # changes c.riders, c.assigned (so c.load); sets board / get_off on passengers
+        mechanics.open_doors(c, t, cfg)               # moves people between c.assigned and c.riders; stamps their times
         out.max_load = max(out.max_load, c.load)      # the load on the leg that starts here
         t += 1                                        # the stop itself: 1 tick
 

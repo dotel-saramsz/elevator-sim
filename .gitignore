@@ -5,8 +5,7 @@ __pycache__/
 .hypothesis/
 runs/
 .DS_Store
-# The assessment spec stays out of version control.
 *.pdf
 .claude/
-# Presentation prep notes, local only.
 prep/
+CLAUDE.md

@@ -1,6 +1,6 @@
 """Command line.
 
-    python -m elevator_sim run requests.csv [--cars 3 --dispatcher round_robin ...]
+    python -m elevator_sim run scenarios/scenario2_morning_rush.csv [--cars 3 --dispatcher nearest_car ...]
     python -m elevator_sim random --n 50 --floors 20 --horizon 100 --seed 1 > requests.csv
 """
 
@@ -13,9 +13,9 @@ from pathlib import Path
 
 from .config import SimConfig
 from .factory import DEFAULTS
-from .registry import CAPACITY_CHECKS, CONTROLLERS, DISPATCHERS
+from .registry import CONTROLLERS, DISPATCHERS
 from .runner import run, summary_text
-from .requests import max_floor, random_requests, read_requests, to_csv
+from .requests import max_floor, random_requests, read_requests, read_settings, to_csv
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -25,13 +25,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     r = sub.add_parser("run", help="simulate a request file and write a run folder")
     r.add_argument("requests", help="CSV with rows time,id,source,dest")
-    r.add_argument("--floors", type=int, help="number of floors (default: highest floor in the input)")
-    r.add_argument("--cars", type=int, default=1, help="number of cars (default 1)")
-    r.add_argument("--capacity", type=int, default=8, help="max riders per car (default 8)")
-    r.add_argument("--start-floor", type=int, default=1, help="floor every car starts on (default 1)")
+    # Building flags default to what the scenario's comments say (e.g. "# Run with --floors 10 --cars 3"), then to
+    # the values below.
+    r.add_argument("--floors", type=int, help="number of floors (default: from the file, else its highest floor)")
+    r.add_argument("--cars", type=int, help="number of cars (default: from the file, else 1)")
+    r.add_argument("--capacity", type=int, help="max riders per car (default: from the file, else 8)")
+    r.add_argument("--start-floor", type=int, help="floor every car starts on (default: from the file, else 1)")
     r.add_argument("--max-ticks", type=int, default=100_000, help="give up after this many ticks (default 100000)")
     r.add_argument("--dispatcher", choices=list(DISPATCHERS), default=DEFAULTS["dispatcher"])
-    r.add_argument("--capacity-check", choices=list(CAPACITY_CHECKS), default=DEFAULTS["capacity_check"])
     r.add_argument("--controller", choices=list(CONTROLLERS), default=DEFAULTS["controller"])
     r.add_argument("--fairness", type=float, default=0.0, metavar="W",
                    help="least_overall_time only: each passenger costs T + W*T^2 (default 0)")
@@ -55,14 +56,16 @@ def main(argv: list[str] | None = None) -> int:
 
         logging.basicConfig(level=logging.INFO, format="%(message)s")
         reqs = read_requests(args.requests)
+        file = read_settings(args.requests)
+        pick = lambda flag, key, default: flag if flag is not None else file.get(key, default)  # noqa: E731
         cfg = SimConfig(
-            n_floors=args.floors or max(2, max_floor(reqs)),
-            n_cars=args.cars,
-            capacity=args.capacity,
-            start_floor=args.start_floor,
+            n_floors=pick(args.floors, "floors", max(2, max_floor(reqs))),
+            n_cars=pick(args.cars, "cars", 1),
+            capacity=pick(args.capacity, "capacity", 8),
+            start_floor=pick(args.start_floor, "start_floor", 1),
             max_ticks=args.max_ticks,
         )
-        result = run(cfg, reqs, args.dispatcher, args.capacity_check, args.controller,
+        result = run(cfg, reqs, args.dispatcher, args.controller,
                      out_root=args.out, verbose=args.verbose, scenario=Path(args.requests).stem,
                      fairness=args.fairness)
     except (OSError, ValueError) as e:

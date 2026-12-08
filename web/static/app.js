@@ -30,7 +30,6 @@ async function init() {
   };
   $("dispatcher").addEventListener("change", showFairness);
   showFairness();
-  fillSelect($("capacity-check"), opts.capacity_checks, opts.defaults.capacity_check, $("capacity-desc"));
   fillSelect($("controller"), opts.controllers, opts.defaults.controller, null);
 
   for (const s of scenarios) {
@@ -165,7 +164,6 @@ async function runSimulation() {
       start_floor: num("start-floor", 1),
     },
     dispatcher: $("dispatcher").value,
-    capacity_check: $("capacity-check").value,
     controller: $("controller").value,
     requests: $("requests").value,
   };
@@ -243,7 +241,6 @@ function renderChips(trace) {
   const chip = (k, v, cls = "") => `<span class="chip ${cls}">${k}<b>${v}</b></span>`;
   $("run-chips").innerHTML = [
     chip("", pretty(r.dispatcher) + (r.fairness ? ` · w ${r.fairness}` : ""), "algo"),
-    chip("check", pretty(r.capacity_check)),
     chip("", `${r.n_floors} floors · ${r.n_cars} car${r.n_cars > 1 ? "s" : ""} · cap ${r.capacity}`),
     chip("delivered", `${s.delivered}/${s.passengers}`),
     s.wait ? chip("avg wait", s.wait.avg.toFixed(1)) : "",
@@ -350,6 +347,8 @@ function renderSummary(s, runDir) {
         <tbody>${row("Wait", s.wait)}${row("Total", s.total)}${row("Ideal total", s.ideal_total, "ideal")}</tbody>
       </table>
     </div>
+    ${s.cars.length ? `<div class="car-split"><span class="k">Cars <small>riders · % of time busy</small></span>${s.cars.map(c =>
+      `<span class="chip"><span class="dot" style="background:${carColor(c.car_id)}"></span><b>${c.car}</b> ${c.riders} · ${c.busy_pct.toFixed(0)}%</span>`).join("")}</div>` : ""}
     <p class="note">Ideal total: a private car already waiting at the passenger's floor (ideal wait is 0).
       Overflowed: requested when every car was already fully booked.</p>
     ${s.observations.length ? `<h3>Observations</h3><ul class="obs">${s.observations.map(o => `<li>${escapeHtml(o)}</li>`).join("")}</ul>` : ""}

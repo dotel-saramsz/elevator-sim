@@ -1,12 +1,12 @@
-"""Nearest car (ladder step L2): the car that reaches you first, counting floors along its LOOK route as far as a
-conventional (up/down button) system can see it.
+"""Nearest car: the car that reaches you first, counting floors along its LOOK route as far as a conventional
+(up/down button) system can see it.
 
 Not |car - floor|: a car right next to you but heading away has to finish its sweep and come back.
 What it knows: where cars are, which way they're heading, where riders get off, and where waiting passengers are.
 What it doesn't: where waiting passengers are going (a conventional system learns that only once they're inside), and
-stops on the way. Both come with shortest ETA (L4), which walks the real stops. A waiting passenger's destination
-can stretch the sweep, but only if they board before the car reaches you, and that chains, so adding destinations
-correctly means doing the stop walk (NOTES, 2026-12-07).
+stops on the way. Both come with shortest ETA, which walks the real stops. A waiting passenger's destination can
+stretch the sweep, but only if they board before the car reaches you, and that chains, so counting destinations
+correctly means doing the stop walk.
 """
 
 from __future__ import annotations
@@ -29,10 +29,10 @@ class NearestCarDispatcher(Dispatcher):
 
 
 def look_distance(car: Car, s: int, going: Direction) -> int:
-    """Floors the car travels until it is at floor s heading `going` (NOTES §5).
+    """Floors the car travels until it is at floor s heading `going`.
 
-    Written for a passenger going UP. A DOWN passenger is the same picture upside down, so we flip every floor
-    (and the car's direction) by negating it, and reuse the same four cases.
+    Written for a passenger going UP. A DOWN passenger is the same picture upside down: negating every floor
+    (and the car's direction) turns it into an UP case, so the same four cases cover both.
     """
     flip = 1 if going is Direction.UP else -1
     c, s, d = flip * car.floor, flip * s, flip * int(car.direction)

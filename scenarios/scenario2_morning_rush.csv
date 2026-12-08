@@ -1,0 +1,22 @@
+# Morning rush: 18 riders, most from the lobby going up. Run with --floors 10 --cars 3
+# Average wait: nearest car, shortest ETA and shortest ETD 4.2, least overall time 3.6.
+# Almost everyone boards at floor 1, so every car runs the same loop and the dispatcher has little to choose.
+time,id,source,dest
+0,P1,1,3
+1,P2,1,6
+2,P3,1,10
+4,P4,9,6
+6,P5,1,3
+9,P6,1,10
+11,P7,1,8
+12,P8,1,10
+13,P9,1,4
+14,P10,5,10
+14,P11,1,9
+16,P12,1,8
+17,P13,1,3
+19,P14,2,4
+24,P15,1,10
+24,P16,1,4
+25,P17,1,5
+27,P18,1,3

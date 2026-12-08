@@ -1,6 +1,0 @@
-# A full car: capacity 1, two people at floor 1 at once. Run with --capacity 1 --floors 6.
-# X boards; Y is overflowed (every car fully booked when they asked), doesn't fit at the doors,
-# and the full car leaves without them (PASS "car full"). After dropping X at 5 the car comes back down for Y.
-time,id,source,dest
-0,X,1,5
-0,Y,1,3

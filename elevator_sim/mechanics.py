@@ -5,7 +5,7 @@
 Who calls what:
     Simulation.step()   -> execute_tick(car, action, t, cfg)    # every car, every tick
                              -> open_doors(car, t, cfg)          # only on a STOP tick
-    predict.walk_stops  -> open_doors(copy, t, cfg)             # (Phase 4) at each stop of the walk
+    predict.walk_stops  -> open_doors(copy, t, cfg)             # at each stop of the walk
 """
 
 from __future__ import annotations

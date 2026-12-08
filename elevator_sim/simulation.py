@@ -60,7 +60,7 @@ class Simulation:
         t = self.t
         tick_events: list[Event] = []
 
-        # 1. ASSIGN: each new request gets a car (dispatcher decides, pure; we apply)
+        # 1. ASSIGN: each new request gets a car (the dispatcher decides, the simulation applies it)
         ctx = DispatchContext(t=t, cfg=self.cfg, controller=self.controller)
         for r in self.feed.pop_due(t):
             p = Passenger(r)
@@ -149,9 +149,6 @@ class RequestFeed:
     @property
     def exhausted(self) -> bool:
         return not self._pending
-
-    def __len__(self) -> int:
-        return len(self._pending)
 
 
 def validate_requests(reqs: list[Request], cfg: SimConfig) -> None:

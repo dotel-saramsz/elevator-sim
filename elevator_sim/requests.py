@@ -12,6 +12,7 @@ import csv
 import hashlib
 import io
 import random
+import re
 from pathlib import Path
 
 from .model import Request
@@ -38,6 +39,16 @@ def parse_requests(text: str) -> list[Request]:
         except ValueError:
             raise ValueError(f"row {i}: time, source and dest must be integers; got {row}") from None
     return reqs
+
+
+_SETTING = re.compile(r"--(floors|cars|capacity|start-floor)\s+(\d+)")
+
+
+def read_settings(path: str | Path) -> dict[str, int]:
+    """Building settings a scenario names in its comments, e.g. `# Run with --floors 10 --cars 3`.
+    The CLI and the web app use them as defaults, so a scenario runs as intended with no extra flags."""
+    comments = (line for line in Path(path).read_text().splitlines() if line.lstrip().startswith("#"))
+    return {k.replace("-", "_"): int(v) for line in comments for k, v in _SETTING.findall(line)}
 
 
 def max_floor(reqs: list[Request]) -> int:

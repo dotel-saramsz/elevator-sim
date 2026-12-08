@@ -15,4 +15,4 @@ if TYPE_CHECKING:
 class DispatchContext:
     t: int                          # current tick
     cfg: SimConfig
-    controller: CarController       # so ETA / marginal (Phase 5/6) can predict a car's route
+    controller: CarController       # so dispatchers can walk a car's planned stops

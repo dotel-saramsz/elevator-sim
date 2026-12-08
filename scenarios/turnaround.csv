@@ -1,4 +1,0 @@
-# Turnaround: the car idles at floor 1 and D wants 6 -> 2 (heading DOWN). Run with --floors 8.
-# LOOK drives up to 6, flips to DOWN on arrival, D boards, then the car rides down. Expect wait 5, total 10.
-time,id,source,dest
-0,D,6,2

@@ -263,6 +263,11 @@ tr.ideal td { color: var(--muted); }
 .obs { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .obs li { font-size: 12.5px; line-height: 1.5; color: var(--muted); padding-left: 14px; position: relative; }
 .obs li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.car-split { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 12px; font-size: 12px; }
+.car-split .k { color: var(--muted); font-size: 11px; margin-right: 2px; }
+.car-split .k small { color: var(--faint); margin-left: 4px; }
+.car-split .chip { font-variant-numeric: tabular-nums; color: var(--muted); }
+.car-split .chip b { color: inherit; font-weight: 600; margin-right: 3px; }
 .note { font-size: 11.5px; color: var(--faint); margin-top: 8px; line-height: 1.45; }
 .path { font-family: var(--mono); font-size: 11px; color: var(--faint); margin-top: 14px; overflow-wrap: anywhere; }
 

@@ -1,9 +1,9 @@
-"""Shortest ETD (ladder step L5): the car that gets you to your floor soonest, in ticks.
+"""Shortest ETD: the car that gets you to your floor soonest, in ticks.
 
 ETD = estimated time to destination: shortest ETA's pickup time plus your ride. A car that picks you up first but
 makes 4 drop-offs before your floor loses to one that arrives a bit later and takes you straight there.
 Still selfish: only your own time counts, not the delay your stops add for everyone else on that car
-(that's least overall time, L6).
+(that's least overall time).
 """
 
 from __future__ import annotations

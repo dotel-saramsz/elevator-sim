@@ -1,9 +1,9 @@
-"""Presentation sweeps: run every dispatcher over a grid of traffic patterns and intensities, many seeds each.
+"""Sweeps behind report/charts.html: every dispatcher over a grid of traffic patterns and intensities, many seeds each.
 
     python -m elevator_sim.sweep                  # writes report/data/sweep_runs.csv and report/data/sweep_data.js
     python -m elevator_sim.sweep --seeds 3        # quick smoke run
 
-Two sweeps (plan in NOTES §8):
+Two sweeps:
   main      pattern x intensity x dispatcher x seed
   fairness  least overall time at heavy traffic, pattern x w x seed
 

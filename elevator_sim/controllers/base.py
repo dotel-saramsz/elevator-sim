@@ -18,7 +18,7 @@ class CarController(ABC):
         """The next floor where this car should open its doors, given only what's known now. None = nothing to do.
 
         Must be a pure function of the car's state: it is called every tick by the real run,
-        and (from Phase 4) once per stop by the stop walk on a copy of the car.
+        and once per stop by the stop walk (predict.py) on a copy of the car.
         """
 
     def decide(self, car: Car, cfg: SimConfig) -> Action:
