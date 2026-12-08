@@ -40,9 +40,6 @@ uv run --extra web python -m web        # or: pip install fastapi uvicorn && pyt
 
 Then open http://127.0.0.1:8000, pick a scenario, and press **Run simulation**.
 
-**Benchmark report:** open `report/charts.html` in a browser (works offline).
-`python3 -m elevator_sim.sweep` regenerates its data (1,800 runs, about a minute).
-
 **Tests:** `uv run pytest`
 
 ## Demo scenarios
@@ -52,6 +49,23 @@ Then open http://127.0.0.1:8000, pick a scenario, and press **Run simulation**.
 | `scenario1_selfish_vs_social.csv` | 3 riders. Each smarter dispatcher fixes the one before it: average wait 8.7 → 7.3 → 5.7 |
 | `scenario2_morning_rush.csv` | 18 riders, mostly lobby → up. The dispatchers barely differ (3.6 to 4.2) |
 | `scenario3_evening_rush.csv` | The same riders with every trip reversed. Now least overall time halves the wait (3.5 vs 6.3+) |
+
+## Benchmark
+
+All five dispatchers run on the same random traffic in a 20-floor building with 4 cars of 8: uniform, morning rush
+and evening rush patterns, each at light, medium and heavy load, 30 seeds per combination (every dispatcher sees
+identical requests for a given seed). Least overall time had the lowest average wait in every case. At heavy load:
+
+| Pattern | round robin | nearest car | shortest ETA | shortest ETD | least overall time |
+|---|---|---|---|---|---|
+| uniform | 24.5 | 12.3 | 15.4 | 16.1 | **10.4** |
+| morning rush | 28.1 | 19.5 | 19.0 | 18.5 | **17.7** |
+| evening rush | 27.4 | 15.2 | 16.7 | 15.4 | **11.1** |
+
+Full findings are in [ALGORITHM.md](ALGORITHM.md#benchmark).
+
+Charts: open `report/charts.html` in a browser (works offline). `python3 -m elevator_sim.sweep` regenerates its data
+(1,800 runs, about a minute).
 
 ## How it's built
 
