@@ -69,6 +69,10 @@ Full findings are in [ALGORITHM.md](ALGORITHM.md#benchmark).
 Charts: open `report/charts.html` in a browser (works offline). `python3 -m elevator_sim.sweep` regenerates its data
 (1,800 runs, about a minute).
 
+**Presentation:** [`docs/deck.html`](docs/deck.html) is the slide deck (one file, works offline; arrow keys or the
+‹ › buttons, `f` for full screen). It has live charts and a replay of the demo scenario under three dispatchers.
+[`docs/deck.pdf`](docs/deck.pdf) is the same deck as a PDF, with the replay's final state and the heavy-traffic charts.
+
 ## How it's built
 
 ```
