@@ -147,7 +147,10 @@
   .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--muted); margin: 2px 0 6px; }
   .legend span { display: inline-flex; align-items: center; gap: 7px; }
   .legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
-  .plot { position: relative; flex: 1; min-height: 0; }
+  .plot { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+  /* Chart.js measures the scaled (transformed) size; pin the canvas to its box so it never overflows. */
+  .plot canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+  .chartcard { min-width: 0; }
   .finding { font-size: 18px; line-height: 1.5; }
   .finding + .finding { margin-top: 16px; }
   .finding .num { font: 650 30px var(--sans); display: block; letter-spacing: -.01em; }
@@ -3259,7 +3262,12 @@ go((parseInt(location.hash.slice(1)) || 1) - 1);
     const show = opt => {
       strip.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.opt === opt));
       chart?.destroy();
-      chart = new Chart(document.getElementById(id), config(opt));
+      // Size from layout pixels (the stage is a fixed 1280x720, scaled by a CSS transform that Chart.js would measure).
+      const canvas = document.getElementById(id), box = canvas.parentElement;
+      canvas.width = box.clientWidth; canvas.height = box.clientHeight;
+      const cfg = config(opt);
+      cfg.options = { ...cfg.options, responsive: false };
+      chart = new Chart(canvas, cfg);
     };
     strip.replaceChildren(...options.map(o => {
       const b = document.createElement("button");
